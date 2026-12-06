@@ -28,7 +28,7 @@ import type {
   GetFolderType,
   RemoveDocumentType
 } from '../main/services/folder/folder.type'
-import type { getStoreDataType } from 'src/main/services/store/store.type'
+import type { getStoreDataType, updatePathType } from 'src/main/services/store/store.type'
 
 declare global {
   interface Window {
@@ -71,7 +71,7 @@ declare global {
       store: {
         check: () => Promise<{ success: boolean }>
         get: () => Promise<getStoreDataType>
-        update: () => Promise<void>
+        update: () => Promise<updatePathType>
       }
     }
   }

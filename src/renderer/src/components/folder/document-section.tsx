@@ -20,7 +20,7 @@ export function DocumentSection({
   folderId,
   onOpenDocumentModal
 }: DocumentSectionProps): React.JSX.Element {
-  const { filteredDocuments, debouncedSetSearchTerm } = useDoucmentSearch(folderDocuments)
+  const { filteredDocuments, setText } = useDoucmentSearch(folderDocuments)
 
   const handleOpenDocument = async (filePath: string, status: DocumentStatus): Promise<void> => {
     const result = await window.api.document.open(filePath, status)
@@ -53,7 +53,7 @@ export function DocumentSection({
       >
         <Glass className="w-5 h-5 text-gray-400" />
         <input
-          onChange={(e) => debouncedSetSearchTerm(e.target.value.toLowerCase())}
+          onChange={(e) => setText(e.target.value)}
           type="text"
           placeholder="Rechercher par nom"
           className="w-full py-3"

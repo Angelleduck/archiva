@@ -36,11 +36,11 @@ export function registerDocumentIpc(documentService: DocumentService): void {
   ipcMain.handle('document:import', (_event, documents: ImportFileType[]): ImportDocucmentType => {
     const filesNotImported: string[] = []
     for (const document of documents) {
-      const { fileNotImported } = documentService.addFile({
+      const result = documentService.addFile({
         filename: document.filename,
         originalPath: document.path
       })
-      if (fileNotImported) filesNotImported.push(fileNotImported)
+      if (!result.success) filesNotImported.push(result.fileNotImported || document.filename)
     }
     return { filesNotImported }
   })

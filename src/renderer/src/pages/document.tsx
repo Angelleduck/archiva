@@ -1,5 +1,6 @@
 import { getColumns } from '@renderer/components/document/columns'
 import { DataTable } from '@renderer/components/document/data-table'
+import { RenameModal } from '@renderer/components/document/modal/rename'
 // import { DeleteModal } from '@renderer/components/folder/modal/delete'
 // import { EditTitleModal } from '@renderer/components/folder/modal/edit-title'
 import { Paginate } from '@renderer/components/paginate'
@@ -7,6 +8,7 @@ import { Glass } from '@renderer/components/svg/glass'
 import { useEffect, useState } from 'react'
 import type { Document as DocumentType } from 'src/main/services/document/document.type'
 import { useDebounce } from 'use-debounce'
+import toast from 'react-hot-toast'
 
 export default function Document(): React.JSX.Element | null {
   const [documents, setDocuments] = useState<DocumentType[]>([])
@@ -17,6 +19,7 @@ export default function Document(): React.JSX.Element | null {
   const [trigger, setTrigger] = useState(0)
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(0)
+  const [documentToRename, setDocumentToRename] = useState<DocumentType | null>(null)
 
   const [text, setText] = useState('')
   const [value] = useDebounce(text, 400)
@@ -84,10 +87,34 @@ export default function Document(): React.JSX.Element | null {
     setTrigger((prev) => prev + 1)
   }
 
+  const handleRename = async (id: number, filename: string): Promise<boolean> => {
+    try {
+      const result = await window.api.document.editDocumentTitle(id, filename)
+      if (!result.success) {
+        toast.error(result.message || 'Impossible de renommer ce document.')
+        return false
+      }
+      if (result.message) toast(result.message, { icon: '⚠️' })
+      else toast.success('Document renommé.')
+      handleTrigger()
+      return true
+    } catch {
+      toast.error('Impossible de renommer ce document.')
+      return false
+    }
+  }
+
   if (isLoading) return null
 
   return (
     <>
+      {documentToRename && (
+        <RenameModal
+          document={documentToRename}
+          onClose={() => setDocumentToRename(null)}
+          onRename={handleRename}
+        />
+      )}
       <div>
         <form
           onSubmit={handleSubmit}
@@ -104,7 +131,11 @@ export default function Document(): React.JSX.Element | null {
         </form>
 
         <div className="container mx-auto py-3">
-          <DataTable columns={getColumns()} data={documents} onTrigger={handleTrigger} />
+          <DataTable
+            columns={getColumns({ onRename: setDocumentToRename })}
+            data={documents}
+            onTrigger={handleTrigger}
+          />
         </div>
 
         <Paginate onPageUpdate={handlePageUpdate} page={page} totalPages={totalPages} />

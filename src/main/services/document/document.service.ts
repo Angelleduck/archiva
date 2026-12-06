@@ -21,6 +21,7 @@ class DocumentService {
   }
 
   addFile(data: AddFileProps): AddFileType {
+    if (!this.dbService.beginMutation()) return { success: false }
     try {
       const { filename, originalPath } = data
 
@@ -42,6 +43,8 @@ class DocumentService {
       return { success: true }
     } catch {
       return { success: false }
+    } finally {
+      this.dbService.endMutation()
     }
   }
 
@@ -85,6 +88,7 @@ class DocumentService {
   }
 
   async delete(data: Document): Promise<DeleteType> {
+    if (!this.dbService.beginMutation()) return { success: false }
     try {
       const stmtPath = this.dbService.db.prepare(`
         SELECT path FROM documents
@@ -99,6 +103,8 @@ class DocumentService {
       return { success: true }
     } catch {
       return { success: false }
+    } finally {
+      this.dbService.endMutation()
     }
   }
 
@@ -121,16 +127,115 @@ class DocumentService {
   }
 
   editDocumentTitle(id: number, title: string): editDocumentTitleType {
+    if (!this.dbService.beginMutation()) {
+      return { success: false, message: 'Un déplacement des documents est en cours.' }
+    }
+    let copiedPath: string | undefined
+    let caseOnlyRename: { from: string; to: string } | undefined
     try {
-      const stmt = this.dbService.db.prepare(`
-        UPDATE documents
-        SET filename = ?
-        WHERE id = ? ;
+      const filename = title.trim()
+      if (
+        !filename ||
+        filename === '.' ||
+        filename === '..' ||
+        filename !== path.basename(filename) ||
+        /[<>:"/\\|?*]/.test(filename) ||
+        [...filename].some((character) => character.charCodeAt(0) < 32) ||
+        /[. ]$/.test(filename) ||
+        !filename.toLowerCase().endsWith('.pdf') ||
+        /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i.test(filename) ||
+        Buffer.byteLength(filename) > 255
+      ) {
+        return { success: false, message: 'Choisissez un nom de fichier PDF valide.' }
+      }
+
+      const document = this.dbService.db
+        .prepare('SELECT filename, path FROM documents WHERE id = ?')
+        .get(id) as { filename: string; path: string } | undefined
+      if (!document) return { success: false, message: 'Document introuvable.' }
+      const originalPath = document.path
+      const renamedPath = path.join(path.dirname(originalPath), filename)
+      const isCaseOnlyRename =
+        process.platform === 'win32' &&
+        originalPath !== renamedPath &&
+        originalPath.toLowerCase() === renamedPath.toLowerCase()
+      if (!fs.existsSync(originalPath)) {
+        return { success: false, message: 'Le fichier PDF est introuvable.' }
+      }
+      if (!fs.statSync(originalPath).isFile()) {
+        return { success: false, message: 'Le chemin du document ne pointe pas vers un fichier.' }
+      }
+      if (filename === document.filename && originalPath === renamedPath) {
+        return { success: true }
+      }
+
+      // Keep the source until the database points at a complete new copy.
+      // COPYFILE_EXCL prevents replacing another document or an unrelated file.
+      if (isCaseOnlyRename) {
+        // On a case-insensitive filesystem both spellings refer to the same
+        // file; copying over it or deleting the "old" name would be unsafe.
+        fs.renameSync(originalPath, renamedPath)
+        caseOnlyRename = { from: originalPath, to: renamedPath }
+      } else if (originalPath !== renamedPath) {
+        fs.copyFileSync(originalPath, renamedPath, fs.constants.COPYFILE_EXCL)
+        copiedPath = renamedPath
+      }
+      const update = this.dbService.db.prepare(`
+        UPDATE documents SET filename = ?, path = ?
+        WHERE id = ? AND filename = ? AND path = ?
       `)
-      stmt.run(title, id)
+      const result = update.run(filename, renamedPath, id, document.filename, originalPath)
+      if (result.changes !== 1) throw new Error('Le document a changé pendant le renommage.')
+      // The database now points at the new file. Never roll it back because
+      // deleting the old file fails; that would risk losing the usable copy.
+      copiedPath = undefined
+      caseOnlyRename = undefined
+      if (originalPath !== renamedPath && !isCaseOnlyRename) {
+        try {
+          fs.unlinkSync(originalPath)
+        } catch {
+          return {
+            success: true,
+            message: "Le document a été renommé, mais l'ancien fichier n'a pas pu être supprimé."
+          }
+        }
+      }
       return { success: true }
-    } catch {
-      return { success: false }
+    } catch (error) {
+      if (caseOnlyRename) {
+        try {
+          fs.renameSync(caseOnlyRename.to, caseOnlyRename.from)
+        } catch {
+          return {
+            success: false,
+            message:
+              "La base de données n'a pas été modifiée, mais le nom du fichier n'a pas pu être restauré."
+          }
+        }
+      }
+      if (copiedPath) {
+        try {
+          fs.unlinkSync(copiedPath)
+        } catch {
+          return {
+            success: false,
+            message: `Le renommage a échoué. Une copie peut rester à cet emplacement : ${copiedPath}`
+          }
+        }
+      }
+      if (error instanceof Error && error.message.includes('EEXIST')) {
+        return { success: false, message: 'Un fichier portant ce nom existe déjà.' }
+      }
+      if (
+        error instanceof Error &&
+        'code' in error &&
+        String(error.code).includes('SQLITE_CONSTRAINT')
+      ) {
+        return { success: false, message: 'Un document portant ce nom existe déjà.' }
+      }
+      return { success: false, message: 'Impossible de renommer ce document.' }
+    } finally {
+      this.dbService.endMutation()
     }
   }
 

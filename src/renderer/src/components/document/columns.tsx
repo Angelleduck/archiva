@@ -22,6 +22,7 @@ import toast from 'react-hot-toast'
 
 type ColumnOptions = {
   selectable?: boolean
+  onRename?: (document: Document) => void
 }
 
 const handleOpenDocument = async (filePath: string, status: DocumentStatus): Promise<void> => {
@@ -53,7 +54,10 @@ const selectionColumn: ColumnDef<Document> = {
   enableHiding: false
 }
 
-export const getColumns = ({ selectable = true }: ColumnOptions = {}): ColumnDef<Document>[] => [
+export const getColumns = ({
+  selectable = true,
+  onRename
+}: ColumnOptions = {}): ColumnDef<Document>[] => [
   ...(selectable ? [selectionColumn] : []),
   {
     accessorKey: 'filename',
@@ -88,7 +92,7 @@ export const getColumns = ({ selectable = true }: ColumnOptions = {}): ColumnDef
   {
     id: 'actions',
     header: () => <div className="text-right">Actions</div>,
-    cell: () => {
+    cell: ({ row }) => {
       return (
         <div className="text-right">
           <DropdownMenu>
@@ -100,7 +104,11 @@ export const getColumns = ({ selectable = true }: ColumnOptions = {}): ColumnDef
             </DropdownMenuTrigger>
             <DropdownMenuContent className="w-40" align="start">
               <DropdownMenuGroup>
-                <DropdownMenuItem>Renomer document</DropdownMenuItem>
+                {onRename && (
+                  <DropdownMenuItem onSelect={() => onRename(row.original)}>
+                    Renommer le document
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuSub>
                   <DropdownMenuSubTrigger>Ouvrir avec</DropdownMenuSubTrigger>
                   <DropdownMenuPortal>

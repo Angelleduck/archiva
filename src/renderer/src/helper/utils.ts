@@ -1,15 +1,3 @@
-function debounce(func: (value: string) => void, delay: number): (value: string) => void {
-  let timer: ReturnType<typeof setTimeout> | undefined
-
-  return function (value: string): void {
-    clearTimeout(timer)
-
-    timer = setTimeout(() => {
-      func(value)
-    }, delay)
-  }
-}
-
 function formatSize(bytes: number): string {
   // Handle null, undefined, or 0
   if (bytes == null || bytes === 0) {
@@ -31,4 +19,4 @@ function formatSize(bytes: number): string {
   }
 }
 
-export { debounce, formatSize }
+export { formatSize }

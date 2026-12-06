@@ -8,6 +8,8 @@ class DatabaseService {
   private static instance: DatabaseService
   db: dbType
   documentsDir: string
+  migrationInProgress = false
+  private activeMutations = 0
 
   constructor() {
     const userDataPath = path.join(app.getPath('userData'), 'file-data')
@@ -23,18 +25,17 @@ class DatabaseService {
       fs.mkdirSync(userDataPath, { recursive: true })
     }
 
-    // Créer le dossier document s'il n'existe pas
-    if (!fs.existsSync(documentPath)) {
-      fs.mkdirSync(documentPath, { recursive: true })
-    }
-
-    console.log(dbPath)
     this.db = new Database(dbPath)
     //enable foreign key
     this.db.pragma('foreign_keys = ON')
     this.db.pragma('journal_mode = WAL')
     this.setUpDatabase()
-    this.documentsDir = documentPath
+    // The database is authoritative if the process stopped between committing a
+    // migration and updating the separate preferences file.
+    const saved = this.db.prepare('SELECT path FROM storage_location WHERE id = 1').get() as
+      { path: string } | undefined
+    this.documentsDir = saved?.path || documentPath
+    fs.mkdirSync(this.documentsDir, { recursive: true })
   }
   public static getInstance(): DatabaseService {
     if (!DatabaseService.instance) {
@@ -42,7 +43,30 @@ class DatabaseService {
     }
     return DatabaseService.instance
   }
+  beginMutation(): boolean {
+    if (this.migrationInProgress) return false
+    this.activeMutations++
+    return true
+  }
+  endMutation(): void {
+    this.activeMutations--
+  }
+  beginMigration(): boolean {
+    if (this.migrationInProgress || this.activeMutations > 0) return false
+    this.migrationInProgress = true
+    return true
+  }
   setUpDatabase(): void {
+    this.db.exec(`
+      CREATE TABLE IF NOT EXISTS storage_location (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        path TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS storage_migration (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        target TEXT NOT NULL
+      );
+    `)
     this.db.exec(
       `CREATE TABLE IF NOT EXISTS documents (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
