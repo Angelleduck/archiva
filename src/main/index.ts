@@ -8,8 +8,9 @@ import { registerIpc } from './ipc'
 import DocumentService from './services/document/document.service'
 import FolderService from './services/folder/folder.service'
 import StoreService from './services/store/store.service'
+import { AuthService } from './services/auth/auth.service'
 
-function createWindow(): void {
+function createWindow(authService: AuthService): void {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
     width: 900,
@@ -28,6 +29,7 @@ function createWindow(): void {
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
   })
+  mainWindow.on('closed', () => authService.logout())
 
   mainWindow.webContents.setWindowOpenHandler((details) => {
     shell.openExternal(details.url)
@@ -72,18 +74,20 @@ app.whenReady().then(async () => {
     store.set('path', filePaths[0])
   }
 
+  const authService = new AuthService()
   registerIpc({
     documentService: new DocumentService(),
     folderService: new FolderService(),
-    storeService: new StoreService()
+    storeService: new StoreService(),
+    authService
   })
 
-  createWindow()
+  createWindow(authService)
 
   app.on('activate', function () {
     // On macOS it's common to re-create a window in the app when the
     // dock icon is clicked and there are no other windows open.
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    if (BrowserWindow.getAllWindows().length === 0) createWindow(authService)
   })
 })
 

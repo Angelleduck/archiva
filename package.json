@@ -14,6 +14,7 @@
     "typecheck": "npm run typecheck:node && npm run typecheck:web",
     "test:storage": "node --test tests/storage-location.test.mjs",
     "test:rename": "node --test tests/document-rename.test.mjs",
+    "test:auth": "node --test tests/auth.test.mjs",
     "start": "electron-vite preview",
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",

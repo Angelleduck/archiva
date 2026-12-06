@@ -8,6 +8,14 @@ import type { Folder } from '../main/services/folder/folder.type'
 
 // Custom APIs for renderer
 const api = {
+  auth: {
+    status: () => ipcRenderer.invoke('auth:status'),
+    register: (username: string, password: string) =>
+      ipcRenderer.invoke('auth:register', username, password),
+    login: (username: string, password: string) =>
+      ipcRenderer.invoke('auth:login', username, password),
+    logout: () => ipcRenderer.invoke('auth:logout')
+  },
   //=========================== Documents ============================//
   document: {
     selectFile: () => ipcRenderer.invoke('document:select-files'),

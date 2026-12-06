@@ -1,13 +1,26 @@
 import { cn } from '@renderer/lib/utils'
-import { Download, FileText, Folder, House, Settings } from 'lucide-react'
+import { Download, FileText, Folder, House, LogOut, Settings } from 'lucide-react'
 import type { HTMLAttributes } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useNavigate } from 'react-router-dom'
+import { useAuth } from '@renderer/auth/auth-context'
+import toast from 'react-hot-toast'
 
 interface SidebarProps extends HTMLAttributes<HTMLDivElement> {
   onNavigate?: () => void
 }
 
 export function Sidebar({ className, onNavigate }: SidebarProps): React.JSX.Element {
+  const { status, logout } = useAuth()
+  const navigate = useNavigate()
+  const handleLogout = async (): Promise<void> => {
+    try {
+      await logout()
+      onNavigate?.()
+      navigate('/login', { replace: true })
+    } catch {
+      toast.error('Impossible de verrouiller l’application.')
+    }
+  }
   return (
     <div className={cn('w-64 flex flex-col p-4 gap-4 border-r border-border-primary', className)}>
       <NavItem href="/" onNavigate={onNavigate}>
@@ -31,6 +44,17 @@ export function Sidebar({ className, onNavigate }: SidebarProps): React.JSX.Elem
         <Settings />
         Paramètre
       </NavItem>
+      <div className="mt-auto border-t border-border-primary pt-4">
+        <p className="mb-2 truncate px-4 text-sm text-gray-secondary">{status.username}</p>
+        <button
+          type="button"
+          onClick={handleLogout}
+          className="flex w-full items-center gap-3 rounded-md px-4 py-1.5 text-gray-secondary hover:bg-gray-100"
+        >
+          <LogOut size={20} />
+          Se déconnecter
+        </button>
+      </div>
     </div>
   )
 }

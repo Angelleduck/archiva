@@ -1,4 +1,4 @@
-import { createHashRouter, RouterProvider } from 'react-router-dom'
+import { createHashRouter, Navigate, RouterProvider } from 'react-router-dom'
 import RootLayout from './pages/root'
 import Home from './pages/home'
 import Import from './pages/import'
@@ -7,11 +7,22 @@ import Folder from './pages/folder'
 import Document from './pages/document'
 import { Toaster } from 'react-hot-toast'
 import Settings from './pages/settings'
+import { AuthProvider } from './auth/auth-provider'
+import { useAuth } from './auth/auth-context'
+import { Login, Register } from './pages/auth'
+
+function ProtectedLayout(): React.JSX.Element {
+  const { status } = useAuth()
+  if (!status.authenticated) {
+    return <Navigate to={status.registered ? '/login' : '/register'} replace />
+  }
+  return <RootLayout />
+}
 
 const router = createHashRouter([
   {
     path: '/',
-    element: <RootLayout />,
+    element: <ProtectedLayout />,
     children: [
       {
         index: true,
@@ -38,14 +49,19 @@ const router = createHashRouter([
         element: <Settings />
       }
     ]
-  }
+  },
+  { path: '/login', element: <Login /> },
+  { path: '/register', element: <Register /> },
+  { path: '*', element: <Navigate to="/" replace /> }
 ])
 
 function App(): React.JSX.Element {
   return (
     <>
       <Toaster position="bottom-right" reverseOrder={false} />
-      <RouterProvider router={router} />
+      <AuthProvider>
+        <RouterProvider router={router} />
+      </AuthProvider>
     </>
   )
 }

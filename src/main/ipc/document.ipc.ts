@@ -16,8 +16,11 @@ import type {
   SelectFile
 } from '../services/document/document.type'
 
-export function registerDocumentIpc(documentService: DocumentService): void {
-  ipcMain.handle('document:select-files', async (): Promise<SelectFile> => {
+export function registerDocumentIpc(
+  documentService: DocumentService,
+  handle: typeof ipcMain.handle
+): void {
+  handle('document:select-files', async (): Promise<SelectFile> => {
     const { canceled, filePaths } = await dialog.showOpenDialog({
       properties: ['openFile', 'multiSelections'],
       filters: [{ name: 'Documents', extensions: ['pdf'] }]
@@ -33,7 +36,7 @@ export function registerDocumentIpc(documentService: DocumentService): void {
     return { success: true, data: documents }
   })
 
-  ipcMain.handle('document:import', (_event, documents: ImportFileType[]): ImportDocucmentType => {
+  handle('document:import', (_event, documents: ImportFileType[]): ImportDocucmentType => {
     const filesNotImported: string[] = []
     for (const document of documents) {
       const result = documentService.addFile({
@@ -45,7 +48,7 @@ export function registerDocumentIpc(documentService: DocumentService): void {
     return { filesNotImported }
   })
 
-  ipcMain.handle(
+  handle(
     'document:open',
     async (_event, filePath: string, status: DocumentStatus): Promise<OpenDocumentType> => {
       try {
@@ -64,34 +67,31 @@ export function registerDocumentIpc(documentService: DocumentService): void {
     }
   )
 
-  ipcMain.handle('document:get-all', (_event, offset: number, text: string): GetAllType => {
+  handle('document:get-all', (_event, offset: number, text: string): GetAllType => {
     return documentService.getAll(offset, text)
   })
 
-  ipcMain.handle('document:get-recentFiles', (): GetRecentType => {
+  handle('document:get-recentFiles', (): GetRecentType => {
     return documentService.getRecent()
   })
 
-  ipcMain.handle(
-    'document:delete-file',
-    (_event, data: Document[] | Document): Promise<DeleteType> => {
-      if (Array.isArray(data)) {
-        return documentService.deleteMultipleFiles(data)
-      } else {
-        return documentService.deleteSingleFile(data)
-      }
+  handle('document:delete-file', (_event, data: Document[] | Document): Promise<DeleteType> => {
+    if (Array.isArray(data)) {
+      return documentService.deleteMultipleFiles(data)
+    } else {
+      return documentService.deleteSingleFile(data)
     }
-  )
+  })
 
-  ipcMain.handle('document:get-stats', (): GetStatsType => {
+  handle('document:get-stats', (): GetStatsType => {
     return documentService.getStats()
   })
 
-  ipcMain.handle('document:edit-title', async (_event, folderId: number, title: string) => {
+  handle('document:edit-title', async (_event, folderId: number, title: string) => {
     return documentService.editDocumentTitle(folderId, title)
   })
 
-  ipcMain.handle('document:count-all', (_event, text: string) => {
+  handle('document:count-all', (_event, text: string) => {
     return documentService.getAllDocumentCount(text)
   })
 }

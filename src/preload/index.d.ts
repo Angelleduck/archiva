@@ -29,11 +29,18 @@ import type {
   RemoveDocumentType
 } from '../main/services/folder/folder.type'
 import type { getStoreDataType, updatePathType } from 'src/main/services/store/store.type'
+import type { AuthResult, AuthStatus } from '../main/services/auth/auth.type'
 
 declare global {
   interface Window {
     electron: ElectronAPI
     api: {
+      auth: {
+        status: () => Promise<AuthStatus>
+        register: (username: string, password: string) => Promise<AuthResult>
+        login: (username: string, password: string) => Promise<AuthResult>
+        logout: () => Promise<AuthStatus>
+      }
       document: {
         selectFile: () => Promise<SelectFile>
         importFile: (documents: ImportFileType[]) => Promise<ImportDocucmentType>
