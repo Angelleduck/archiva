@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 
-import conf from './store/store'
+import store from './store/store'
 import { registerIpc } from './ipc'
 import DocumentService from './services/document/document.service'
 import FolderService from './services/folder/folder.service'
@@ -58,7 +58,7 @@ app.whenReady().then(async () => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  if (!conf.has('path')) {
+  if (!store.has('path')) {
     const { canceled, filePaths } = await dialog.showOpenDialog({
       properties: ['openDirectory'],
       title: 'Choose where to store your documents',
@@ -69,7 +69,7 @@ app.whenReady().then(async () => {
       app.quit() // directory is required, can't continue
       return
     }
-    conf.set('path', filePaths[0])
+    store.set('path', filePaths[0])
   }
 
   registerIpc({

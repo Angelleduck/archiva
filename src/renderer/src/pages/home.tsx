@@ -2,7 +2,6 @@ import { DataTable } from '@renderer/components/document/data-table'
 import { getColumns } from '@renderer/components/document/columns'
 
 import { StatsCard } from '@renderer/components/home/stats-card'
-import { Upload } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { formatSize } from '@renderer/helper/utils'
 

@@ -1,5 +1,5 @@
 import { Conf } from 'electron-conf/main'
 
-const conf = new Conf()
+const store = new Conf()
 
-export default conf
+export default store

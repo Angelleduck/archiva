@@ -7,6 +7,7 @@ import { Folder } from 'src/main/services/folder/folder.type'
 import { FolderItem } from '@renderer/components/folder/folder-item'
 import { Glass } from '@renderer/components/svg/glass'
 import { Paginate } from '@renderer/components/paginate'
+import { useDebounce } from 'use-debounce'
 
 export default function Folders(): React.JSX.Element | null {
   const [folders, setFolders] = useState<Folder[]>([])
@@ -18,13 +19,15 @@ export default function Folders(): React.JSX.Element | null {
   const [isLoading, setIsLoading] = useState(true)
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(0)
-  const [searchTerm, setSearchTerm] = useState('')
+
+  const [text, setText] = useState('')
+  const [value] = useDebounce(text, 400)
 
   useEffect(() => {
     async function getFolders(): Promise<void> {
       const [result, allPages] = await Promise.all([
-        window.api.folder.getRootFolders(page, searchTerm),
-        window.api.folder.getFolderCount(searchTerm)
+        window.api.folder.getRootFolders(page, value),
+        window.api.folder.getFolderCount(value)
       ])
 
       if (result.success) {
@@ -38,7 +41,7 @@ export default function Folders(): React.JSX.Element | null {
       setIsLoading(false)
     }
     getFolders()
-  }, [trigger, page])
+  }, [trigger, page, value])
 
   const handleCloseModal = (): void => {
     setShowModal(false)
@@ -146,7 +149,7 @@ export default function Folders(): React.JSX.Element | null {
           >
             <Glass className="w-5 h-5 text-gray-400" />
             <input
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => setText(e.target.value)}
               type="text"
               placeholder="Rechercher par nom"
               className="w-full py-3"

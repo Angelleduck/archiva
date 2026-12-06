@@ -2,7 +2,7 @@ import { app } from 'electron'
 import path from 'node:path'
 import Database, { type Database as dbType } from 'better-sqlite3'
 import fs from 'node:fs'
-import conf from '../store/store'
+import store from '../store/store'
 
 class DatabaseService {
   private static instance: DatabaseService
@@ -14,7 +14,7 @@ class DatabaseService {
     const dbPath = path.join(userDataPath, 'database.db')
 
     const defaultDocumentPath = path.join(userDataPath, 'document')
-    const storedPath = conf.get('path') as string
+    const storedPath = store.get('path') as string
 
     const documentPath = storedPath || defaultDocumentPath
 

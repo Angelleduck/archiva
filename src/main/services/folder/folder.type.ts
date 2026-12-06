@@ -19,15 +19,12 @@ type CreateFolderType = { success: boolean; message?: string }
 type CreateSubfolderType = { success: boolean }
 type GetFoldersType = { success: true; data: Folder[] } | { success: false; message?: string }
 type GetFolderType =
-  | { success: true; data: Folder | undefined }
-  | { success: false; message?: string }
+  { success: true; data: Folder | undefined } | { success: false; message?: string }
 
 type GetFolderDocumentsType =
-  | { success: true; data: FolderDocuments[] }
-  | { success: false; message?: string }
+  { success: true; data: FolderDocuments[] } | { success: false; message?: string }
 type GetDocumentsNotInFolderType =
-  | { success: true; data: FolderDocuments[] }
-  | { success: false; message?: string }
+  { success: true; data: FolderDocuments[] } | { success: false; message?: string }
 
 type DeleteFolderType = { success: boolean; message?: string }
 
