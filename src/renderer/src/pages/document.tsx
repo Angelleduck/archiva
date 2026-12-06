@@ -1,11 +1,12 @@
-import { columns } from '@renderer/components/document/columns'
+import { getColumns } from '@renderer/components/document/columns'
 import { DataTable } from '@renderer/components/document/data-table'
 // import { DeleteModal } from '@renderer/components/folder/modal/delete'
 // import { EditTitleModal } from '@renderer/components/folder/modal/edit-title'
 import { Paginate } from '@renderer/components/paginate'
 import { Glass } from '@renderer/components/svg/glass'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Document as DocumentType } from 'src/main/services/document/document.type'
+import { useDebounce } from 'use-debounce'
 
 export default function Document(): React.JSX.Element | null {
   const [documents, setDocuments] = useState<DocumentType[]>([])
@@ -17,13 +18,14 @@ export default function Document(): React.JSX.Element | null {
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(0)
 
-  const searchTerm = useRef('')
+  const [text, setText] = useState('')
+  const [value] = useDebounce(text, 400)
 
   useEffect(() => {
     async function getAlldocument(): Promise<void> {
       const [allDocument, allPages] = await Promise.all([
-        window.api.document.getAll(page, searchTerm.current),
-        window.api.document.getDocumentCount(searchTerm.current)
+        window.api.document.getAll(page, value),
+        window.api.document.getDocumentCount(value)
       ])
       if (allDocument.success) {
         setDocuments(allDocument.data)
@@ -35,7 +37,7 @@ export default function Document(): React.JSX.Element | null {
       setIsLoading(false)
     }
     getAlldocument()
-  }, [trigger, page])
+  }, [trigger, page, value])
 
   // const handleDeleteFile = async (id: number): Promise<void> => {
   //   // await window.api.document.delete(id)
@@ -94,7 +96,7 @@ export default function Document(): React.JSX.Element | null {
         >
           <Glass className="w-5 h-5 text-gray-400" />
           <input
-            onChange={(e) => (searchTerm.current = e.target.value)}
+            onChange={(e) => setText(e.target.value)}
             type="text"
             placeholder="Rechercher par nom"
             className="w-full py-3"
@@ -102,7 +104,7 @@ export default function Document(): React.JSX.Element | null {
         </form>
 
         <div className="container mx-auto py-3">
-          <DataTable columns={columns} data={documents} onTrigger={handleTrigger} />
+          <DataTable columns={getColumns()} data={documents} onTrigger={handleTrigger} />
         </div>
 
         <Paginate onPageUpdate={handlePageUpdate} page={page} totalPages={totalPages} />

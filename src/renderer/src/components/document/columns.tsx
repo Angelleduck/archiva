@@ -17,6 +17,10 @@ import { formatSize } from '@renderer/helper/utils'
 import type { Document, DocumentStatus } from 'src/main/services/document/document.type'
 import toast from 'react-hot-toast'
 
+type ColumnOptions = {
+  selectable?: boolean
+}
+
 const handleOpenDocument = async (filePath: string, status: DocumentStatus): Promise<void> => {
   const result = await window.api.document.open(filePath, status)
   if (result.success === false && result.message) {
@@ -24,28 +28,30 @@ const handleOpenDocument = async (filePath: string, status: DocumentStatus): Pro
   }
 }
 
-export const columns: ColumnDef<Document>[] = [
-  {
-    id: 'select',
-    header: ({ table }) => (
-      <Checkbox
-        checked={
-          table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')
-        }
-        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        aria-label="Select all"
-      />
-    ),
-    cell: ({ row }) => (
-      <Checkbox
-        checked={row.getIsSelected()}
-        onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Select row"
-      />
-    ),
-    enableSorting: false,
-    enableHiding: false
-  },
+const selectionColumn: ColumnDef<Document> = {
+  id: 'select',
+  header: ({ table }) => (
+    <Checkbox
+      checked={
+        table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')
+      }
+      onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
+      aria-label="Select all"
+    />
+  ),
+  cell: ({ row }) => (
+    <Checkbox
+      checked={row.getIsSelected()}
+      onCheckedChange={(value) => row.toggleSelected(!!value)}
+      aria-label="Select row"
+    />
+  ),
+  enableSorting: false,
+  enableHiding: false
+}
+
+export const getColumns = ({ selectable = true }: ColumnOptions = {}): ColumnDef<Document>[] => [
+  ...(selectable ? [selectionColumn] : []),
   {
     accessorKey: 'filename',
     header: 'Nom',
@@ -78,6 +84,7 @@ export const columns: ColumnDef<Document>[] = [
   },
   {
     id: 'actions',
+    header: () => <div className="text-right">Actions</div>,
     cell: () => {
       return (
         <div className="text-right">
