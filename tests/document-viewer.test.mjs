@@ -12,13 +12,17 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 function loadIpc(electron) {
   const filename = path.join(root, 'src/main/ipc/document.ipc.ts')
   const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true }
+    compilerOptions: {
+      module: ts.ModuleKind.CommonJS,
+      target: ts.ScriptTarget.ES2022,
+      esModuleInterop: true
+    }
   }).outputText
   const compiled = new Module(filename)
   compiled.filename = filename
   compiled.paths = Module._nodeModulePaths(path.dirname(filename))
   const requireModule = compiled.require.bind(compiled)
-  compiled.require = (id) => id === 'electron' ? electron : requireModule(id)
+  compiled.require = (id) => (id === 'electron' ? electron : requireModule(id))
   compiled._compile(source, filename)
   return compiled.exports.registerDocumentIpc
 }
@@ -33,10 +37,15 @@ test('PDF preview reads only documents found by ID or selected by the dialog', a
   const register = loadIpc({
     ipcMain: {},
     dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [file] }) },
-    shell: { openPath: async (target) => { opened.push(target); return '' } }
+    shell: {
+      openPath: async (target) => {
+        opened.push(target)
+        return ''
+      }
+    }
   })
   register(
-    { getById: (id) => id === 12 ? { filename: 'example.pdf', path: file } : undefined },
+    { getById: (id) => (id === 12 ? { filename: 'example.pdf', path: file } : undefined) },
     (channel, handler) => handlers.set(channel, handler)
   )
   const byId = await handlers.get('document:view')({}, 12)
@@ -45,7 +54,10 @@ test('PDF preview reads only documents found by ID or selected by the dialog', a
   assert.equal((await handlers.get('document:view')({}, 13)).success, false)
   assert.equal((await handlers.get('document:preview')({}, file)).success, false)
   const selected = await handlers.get('document:select-files')()
-  assert.equal((await handlers.get('document:preview')({}, selected.data[0].previewToken)).success, true)
+  assert.equal(
+    (await handlers.get('document:preview')({}, selected.data[0].previewToken)).success,
+    true
+  )
   assert.equal((await handlers.get('document:open')({}, 12)).success, true)
   assert.equal((await handlers.get('document:open')({}, 13)).success, false)
   assert.deepEqual(opened, [file])

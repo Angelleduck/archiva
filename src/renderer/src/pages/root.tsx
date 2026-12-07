@@ -10,9 +10,11 @@ import {
 import { Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
+import type { SelectedFiles } from 'src/main/services/document/document.type'
 
 export default function RootLayout(): React.JSX.Element {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [selectedFiles, setSelectedFiles] = useState<SelectedFiles[]>([])
 
   useEffect(() => {
     const desktopView = window.matchMedia('(min-width: 768px)')
@@ -63,7 +65,7 @@ export default function RootLayout(): React.JSX.Element {
             />
           </DialogContent>
         </Dialog>
-        <Outlet />
+        <Outlet context={{ selectedFiles, setSelectedFiles }} />
       </main>
     </>
   )

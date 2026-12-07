@@ -116,11 +116,9 @@ export const getColumns = ({
                   <DropdownMenuSubTrigger>Ouvrir avec</DropdownMenuSubTrigger>
                   <DropdownMenuPortal>
                     <DropdownMenuSubContent>
-                       <DropdownMenuItem
-                         onSelect={() => handleOpenDocument(row.original.id)}
-                       >
-                         PDF viewer
-                       </DropdownMenuItem>
+                      <DropdownMenuItem onSelect={() => handleOpenDocument(row.original.id)}>
+                        PDF viewer
+                      </DropdownMenuItem>
                     </DropdownMenuSubContent>
                   </DropdownMenuPortal>
                 </DropdownMenuSub>

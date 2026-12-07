@@ -27,7 +27,12 @@ function fixture() {
   const db = new DatabaseSync(':memory:')
   db.exec(`
     PRAGMA foreign_keys = ON;
-    CREATE TABLE documents (id INTEGER PRIMARY KEY, filename TEXT UNIQUE, path TEXT NOT NULL);
+    CREATE TABLE documents (
+      id INTEGER PRIMARY KEY,
+      filename TEXT UNIQUE,
+      path TEXT NOT NULL,
+      size INTEGER NOT NULL DEFAULT 0
+    );
     CREATE TABLE folders (id INTEGER PRIMARY KEY);
     CREATE TABLE document_folders (
       document_id INTEGER REFERENCES documents(id) ON DELETE CASCADE,
@@ -98,6 +103,18 @@ function fixture() {
     }
   }
 }
+
+test('empty-library stats report a numeric zero for storage', () => {
+  const f = fixture()
+  try {
+    const result = f.service.getStats()
+    assert.equal(result.success, true)
+    assert.equal(result.data.total_size, 0)
+    assert.equal(result.data.total_file, 0)
+  } finally {
+    f.close()
+  }
+})
 
 test('deletes stored copies and all folder associations, but not the imported original', async () => {
   const f = fixture()

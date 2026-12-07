@@ -4,7 +4,7 @@ import path from 'node:path'
 import { createHash } from 'node:crypto'
 import DatabaseService from '../../db/database'
 import store from '../../store/store'
-import type { getStoreDataType, updatePathType } from './store.type'
+import type { GetStoreDataType, UpdatePathType } from './store.type'
 
 type StoredDocument = { id: number; filename: string; path: string }
 
@@ -23,7 +23,7 @@ function samePath(first: string, second: string): boolean {
 class StoreService {
   private dbService = DatabaseService.getInstance()
 
-  getData(): getStoreDataType {
+  getData(): GetStoreDataType {
     try {
       const pending = this.dbService.db
         .prepare('SELECT target FROM storage_migration WHERE id = 1')
@@ -40,7 +40,7 @@ class StoreService {
     }
   }
 
-  async updatePath(): Promise<updatePathType> {
+  async updatePath(): Promise<UpdatePathType> {
     try {
       const { canceled, filePaths } = await dialog.showOpenDialog({
         properties: ['openDirectory'],
@@ -57,7 +57,7 @@ class StoreService {
     }
   }
 
-  async moveDocuments(target: string): Promise<Exclude<updatePathType, null>> {
+  async moveDocuments(target: string): Promise<Exclude<UpdatePathType, null>> {
     const dbService = this.dbService
     const db = dbService.db
     if (!dbService.beginMigration()) {

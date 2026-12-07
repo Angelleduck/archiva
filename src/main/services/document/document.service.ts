@@ -7,9 +7,9 @@ import type {
   AddFileType,
   DeleteType,
   Document,
-  editDocumentTitleType,
+  EditDocumentTitleType,
   GetAllType,
-  getDocumentCountType,
+  GetDocumentCountType,
   GetRecentType,
   GetStatsType
 } from './document.type'
@@ -101,9 +101,8 @@ class DocumentService {
 
   getById(id: number): Document | undefined {
     if (!Number.isSafeInteger(id) || id <= 0) return undefined
-    return this.dbService.db
-      .prepare('SELECT * FROM documents WHERE id = ?')
-      .get(id) as Document | undefined
+    return this.dbService.db.prepare('SELECT * FROM documents WHERE id = ?').get(id) as
+      Document | undefined
   }
 
   private recoverPendingDeletes(): string[] {
@@ -259,7 +258,7 @@ class DocumentService {
     return this.deleteFiles([data])
   }
 
-  editDocumentTitle(id: number, title: string): editDocumentTitleType {
+  editDocumentTitle(id: number, title: string): EditDocumentTitleType {
     if (!this.dbService.beginMutation()) {
       return { success: false, message: 'Un déplacement des documents est en cours.' }
     }
@@ -372,7 +371,7 @@ class DocumentService {
     }
   }
 
-  getAllDocumentCount(text?: string): getDocumentCountType {
+  getAllDocumentCount(text?: string): GetDocumentCountType {
     try {
       let query = `SELECT count(*) as total_file FROM documents`
       const params: string[] = []
@@ -400,7 +399,7 @@ class DocumentService {
         SELECT count(*) as total_folder FROM folders;
         `)
       const stmtSize = this.dbService.db.prepare(`
-        SELECT sum(size) as total_size FROM documents;
+        SELECT COALESCE(sum(size), 0) as total_size FROM documents;
         `)
       const data_file = stmtFile.get() as { total_file: number }
       const data_folder = stmtFolder.get() as { total_folder: number }

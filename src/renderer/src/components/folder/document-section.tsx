@@ -58,7 +58,7 @@ export function DocumentSection({
           <div
             key={doc.id}
             onClick={() => {
-               navigate(`/documents/${doc.id}/view`)
+              navigate(`/documents/${doc.id}/view`)
             }}
             className="flex items-center justify-between p-4 bg-gray-50 rounded-lg
                 hover:bg-gray-100 transition-colors cursor-pointer"

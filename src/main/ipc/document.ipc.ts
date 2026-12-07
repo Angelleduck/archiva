@@ -10,7 +10,7 @@ import type {
   GetAllType,
   GetRecentType,
   GetStatsType,
-  ImportDocucmentType,
+  ImportDocumentType,
   ImportFileType,
   OpenDocumentType,
   SelectFile,
@@ -40,7 +40,7 @@ export function registerDocumentIpc(
     return { success: true, data: documents }
   })
 
-  handle('document:import', (_event, documents: ImportFileType[]): ImportDocucmentType => {
+  handle('document:import', (_event, documents: ImportFileType[]): ImportDocumentType => {
     const filesNotImported: string[] = []
     for (const document of documents) {
       const result = documentService.addFile({
@@ -52,25 +52,22 @@ export function registerDocumentIpc(
     return { filesNotImported }
   })
 
-  handle(
-    'document:open',
-    async (_event, id: number): Promise<OpenDocumentType> => {
-      try {
-        const document = documentService.getById(id)
-        if (!document || !fs.existsSync(document.path)) {
-          return {
-            success: false,
-            message: 'Impossible d’ouvrir le fichier. Supprimez-le et réimportez-le.'
-          }
+  handle('document:open', async (_event, id: number): Promise<OpenDocumentType> => {
+    try {
+      const document = documentService.getById(id)
+      if (!document || !fs.existsSync(document.path)) {
+        return {
+          success: false,
+          message: 'Impossible d’ouvrir le fichier. Supprimez-le et réimportez-le.'
         }
-        const error = await shell.openPath(document.path)
-        if (error) return { success: false, message: `Impossible d’ouvrir le fichier : ${error}` }
-        return { success: true }
-      } catch {
-        return { success: false, message: 'Impossible d’ouvrir le fichier.' }
       }
+      const error = await shell.openPath(document.path)
+      if (error) return { success: false, message: `Impossible d’ouvrir le fichier : ${error}` }
+      return { success: true }
+    } catch {
+      return { success: false, message: 'Impossible d’ouvrir le fichier.' }
     }
-  )
+  })
 
   handle('document:view', async (_event, id: number): Promise<ViewDocumentType> => {
     const document = documentService.getById(id)

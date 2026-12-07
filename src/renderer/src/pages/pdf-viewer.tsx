@@ -71,17 +71,16 @@ function PDFPages({ data }: { data: ArrayBuffer }): React.JSX.Element {
   )
 }
 
-export default function PDFViewerPage(): React.JSX.Element {
-  const { id, token } = useParams()
+function PDFViewerContent({ id, token }: { id?: string; token?: string }): React.JSX.Element {
   const navigate = useNavigate()
   const [document, setDocument] = useState<{ filename: string; data: ArrayBuffer }>()
   const [message, setMessage] = useState<string>()
 
   useEffect(() => {
     let active = true
-    setDocument(undefined)
-    setMessage(undefined)
-    const request = token ? window.api.document.preview(token) : window.api.document.view(Number(id))
+    const request = token
+      ? window.api.document.preview(token)
+      : window.api.document.view(Number(id))
     request
       .then((result) => {
         if (!active) return
@@ -129,4 +128,10 @@ export default function PDFViewerPage(): React.JSX.Element {
       )}
     </div>
   )
+}
+
+export default function PDFViewerPage(): React.JSX.Element {
+  const { id, token } = useParams()
+  const key = token ? `preview:${token}` : `document:${id}`
+  return <PDFViewerContent key={key} id={id} token={token} />
 }

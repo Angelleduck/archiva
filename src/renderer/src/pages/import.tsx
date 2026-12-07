@@ -3,17 +3,17 @@ import { formatSize } from '@renderer/helper/utils'
 import { Download, File, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useOutletContext } from 'react-router-dom'
 import type {
   Document as DocumentType,
   SelectedFiles
 } from 'src/main/services/document/document.type'
 
-// Keep the dialog selection while navigating to a preview and back.
-let selectedFiles: SelectedFiles[] = []
-
 export default function Import(): React.JSX.Element {
-  const [documents, setDocuments] = useState<SelectedFiles[]>(selectedFiles)
+  const { selectedFiles: documents, setSelectedFiles: setDocuments } = useOutletContext<{
+    selectedFiles: SelectedFiles[]
+    setSelectedFiles: React.Dispatch<React.SetStateAction<SelectedFiles[]>>
+  }>()
   const navigate = useNavigate()
   const [files, setFiles] = useState<DocumentType[]>([])
   const [trigger, setTrigger] = useState(0)
@@ -34,7 +34,6 @@ export default function Import(): React.JSX.Element {
     const result = await window.api.document.selectFile()
 
     if (result.success === true) {
-      selectedFiles = result.data
       setDocuments(result.data)
     }
   }
@@ -54,14 +53,12 @@ export default function Import(): React.JSX.Element {
       toast.success('documents importés')
     }
 
-    selectedFiles = []
     setDocuments([])
     setTrigger((prev) => prev + 1)
   }
 
   const handleRemoveSelectedDocument = (idx: number): void => {
-    selectedFiles = documents.filter((_, index) => idx !== index)
-    setDocuments(selectedFiles)
+    setDocuments((files) => files.filter((_, index) => idx !== index))
   }
 
   const handleDeleteFile = async (doc: DocumentType): Promise<boolean> => {
@@ -123,7 +120,7 @@ export default function Import(): React.JSX.Element {
                   {documents.map((doc, idx) => (
                     <div key={idx} className="flex justify-between items-center">
                       <button
-                         onClick={() => navigate(`/import/preview/${doc.previewToken}`)}
+                        onClick={() => navigate(`/import/preview/${doc.previewToken}`)}
                         className="py-0.5 px-2 text-white bg-blue-400 rounded-lg cursor-pointer hover:bg-blue-500"
                       >
                         {doc.filename}
@@ -160,7 +157,7 @@ export default function Import(): React.JSX.Element {
                     <div className="flex flex-col">
                       <button
                         onClick={() => {
-                           navigate(`/documents/${doc.id}/view`)
+                          navigate(`/documents/${doc.id}/view`)
                         }}
                         className="font-semibold text-black-primary cursor-pointer hover:text-blue-300 leading-tight max-w-[80ch] truncate"
                       >

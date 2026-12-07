@@ -50,7 +50,7 @@ export function registerFolderIpc(
   })
   handle(
     'folder:add-document',
-    async (_event, folderId: string, documentId: string): Promise<AddDocumentType> => {
+    async (_event, folderId: number, documentId: number): Promise<AddDocumentType> => {
       return folderService.addDocument(folderId, documentId)
     }
   )

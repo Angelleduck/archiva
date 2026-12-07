@@ -1,9 +1,7 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type {
-  Document,
-  ImportFileType
-} from '../main/services/document/document.type'
+import type { Document, ImportFileType } from '../main/services/document/document.type'
 import type { Folder } from '../main/services/folder/folder.type'
+import type { AppApi } from './api.type'
 
 // Custom APIs for renderer
 const api = {
@@ -18,8 +16,7 @@ const api = {
   //=========================== Documents ============================//
   document: {
     selectFile: () => ipcRenderer.invoke('document:select-files'),
-    importFile: (documents: ImportFileType[], category: string, tags: string) =>
-      ipcRenderer.invoke('document:import', documents, category, tags),
+    importFile: (documents: ImportFileType[]) => ipcRenderer.invoke('document:import', documents),
     getAll: (page: number, text: string) => ipcRenderer.invoke('document:get-all', page, text),
     getRecent: () => ipcRenderer.invoke('document:get-recentFiles'),
     open: (id: number) => ipcRenderer.invoke('document:open', id),
@@ -46,9 +43,9 @@ const api = {
     createSubfolder: (parentId: number, name: string) =>
       ipcRenderer.invoke('folder:create-subfolder', parentId, name),
     delete: (id: Folder) => ipcRenderer.invoke('folder:delete', id),
-    addDocument: (folderId: string, documentId: string) =>
+    addDocument: (folderId: number, documentId: number) =>
       ipcRenderer.invoke('folder:add-document', folderId, documentId),
-    removeDocument: (folderId: string, documentId: string) =>
+    removeDocument: (folderId: number, documentId: number) =>
       ipcRenderer.invoke('folder:remove-document', folderId, documentId),
     getFolderCount: (text: string) => ipcRenderer.invoke('folder:count-all', text),
     getSubfolderCount: (parentFolderId: number, text: string) =>
@@ -61,25 +58,20 @@ const api = {
   },
   //====================================Store=================================//
   store: {
-    check: () => ipcRenderer.invoke('store:check'),
     get: () => ipcRenderer.invoke('store:get'),
     update: () => ipcRenderer.invoke('store:update')
   }
-}
+} satisfies AppApi
 
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise
 // just add to the DOM global.
 if (process.contextIsolated) {
   try {
-    contextBridge.exposeInMainWorld('electron', {})
     contextBridge.exposeInMainWorld('api', api)
   } catch (error) {
     console.error(error)
   }
 } else {
-  // @ts-ignore (define in dts)
-  window.electron = electronAPI
-  // @ts-expect-error (define in dts)
-  window.api = api
+  Object.assign(window, { api })
 }

@@ -1,15 +1,14 @@
 import DatabaseService from '../../db/database'
 import type {
   AddDocumentType,
-  countDocumentNotInFolderType,
   CreateFolderType,
   CreateSubfolderType,
   DeleteFolderType,
-  editFolderTitleType,
+  EditFolderTitleType,
   Folder,
   FolderDocuments,
   GetDocumentsNotInFolderType,
-  getFolderCountType,
+  GetFolderCountType,
   GetFolderDocumentsType,
   GetFoldersType,
   GetFolderType,
@@ -190,7 +189,7 @@ class FolderService {
       return { success: false }
     }
   }
-  editFolderTitle(folder: Folder, title: string): editFolderTitleType {
+  editFolderTitle(folder: Folder, title: string): EditFolderTitleType {
     try {
       const stmt = this.dbService.db.prepare(`
         UPDATE folders
@@ -204,7 +203,7 @@ class FolderService {
     }
   }
 
-  addDocument(folderId: string, documentId: string): AddDocumentType {
+  addDocument(folderId: number, documentId: number): AddDocumentType {
     try {
       const stmt = this.dbService.db.prepare(`
         INSERT INTO document_folders(folder_id,document_id)
@@ -231,7 +230,7 @@ class FolderService {
     }
   }
 
-  getAllFolderCount(searchText: string): getFolderCountType {
+  getAllFolderCount(searchText: string): GetFolderCountType {
     try {
       let query = `
         SELECT count(*) as total_folder FROM folders
@@ -252,7 +251,7 @@ class FolderService {
     }
   }
 
-  getAllSubFolderCount(parentFolderId: number, text: string): getFolderCountType {
+  getAllSubFolderCount(parentFolderId: number, text: string): GetFolderCountType {
     try {
       let query = `
       SELECT COUNT(*) as total_folder
@@ -275,7 +274,7 @@ class FolderService {
     }
   }
 
-  countDocumentsNotInFoler(id: number, text: string): countDocumentNotInFolderType {
+  countDocumentsNotInFoler(id: number, text: string): GetFolderCountType {
     try {
       let query = `
       SELECT COUNT(d.id) AS total_document
