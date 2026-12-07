@@ -1,4 +1,5 @@
 import { createHashRouter, Navigate, RouterProvider } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
 import RootLayout from './pages/root'
 import Home from './pages/home'
 import Import from './pages/import'
@@ -10,7 +11,15 @@ import Settings from './pages/settings'
 import { AuthProvider } from './auth/auth-provider'
 import { useAuth } from './auth/auth-context'
 import { Login, Register } from './pages/auth'
-import PDFViewerPage from './pages/pdf-viewer'
+const PDFViewerPage = lazy(() => import('./pages/pdf-viewer'))
+
+function PDFViewerRoute(): React.JSX.Element {
+  return (
+    <Suspense fallback={<p>Chargement du PDF…</p>}>
+      <PDFViewerPage />
+    </Suspense>
+  )
+}
 
 function ProtectedLayout(): React.JSX.Element {
   const { status } = useAuth()
@@ -39,11 +48,11 @@ const router = createHashRouter([
       },
       {
         path: 'documents/:id/view',
-        element: <PDFViewerPage />
+        element: <PDFViewerRoute />
       },
       {
         path: 'import/preview/:token',
-        element: <PDFViewerPage />
+        element: <PDFViewerRoute />
       },
       {
         path: 'folders',

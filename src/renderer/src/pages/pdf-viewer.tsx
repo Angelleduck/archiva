@@ -1,83 +1,25 @@
-import { usePDFSlick } from '@pdfslick/react'
 import { GlobalWorkerOptions } from 'pdfjs-dist'
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+import 'pdfjs-dist/web/pdf_viewer.css'
 import { ArrowLeft, ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { createPdfViewer, type PdfViewerHandle } from '../lib/pdf-viewer'
 
-// PDFSlick's default worker URL is relative to its own module, which is
-// different after Vite prebundles dependencies in development.
 GlobalWorkerOptions.workerSrc = workerSrc
-
-function PDFPages({ data }: { data: ArrayBuffer }): React.JSX.Element {
-  const { viewerRef, usePDFSlickStore, PDFSlickViewer, isDocumentLoaded, error } = usePDFSlick(
-    data,
-    { scaleValue: 'page-width' }
-  )
-  const page = usePDFSlickStore((state) => state.pageNumber)
-  const total = usePDFSlickStore((state) => state.numPages)
-  const pdfSlick = usePDFSlickStore((state) => state.pdfSlick)
-
-  return (
-    <>
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          aria-label="Page précédente"
-          disabled={!isDocumentLoaded || page <= 1}
-          onClick={() => pdfSlick?.gotoPage(page - 1)}
-          className="disabled:opacity-40 cursor-pointer"
-        >
-          <ChevronLeft />
-        </button>
-        <span>{isDocumentLoaded ? `${page} / ${total}` : 'Chargement…'}</span>
-        <button
-          type="button"
-          aria-label="Page suivante"
-          disabled={!isDocumentLoaded || page >= total}
-          onClick={() => pdfSlick?.gotoPage(page + 1)}
-          className="disabled:opacity-40 cursor-pointer"
-        >
-          <ChevronRight />
-        </button>
-        <button
-          type="button"
-          aria-label="Réduire le zoom"
-          disabled={!isDocumentLoaded}
-          onClick={() => pdfSlick?.decreaseScale()}
-          className="ml-3 disabled:opacity-40 cursor-pointer"
-        >
-          <Minus />
-        </button>
-        <button
-          type="button"
-          aria-label="Augmenter le zoom"
-          disabled={!isDocumentLoaded}
-          onClick={() => pdfSlick?.increaseScale()}
-          className="disabled:opacity-40 cursor-pointer"
-        >
-          <Plus />
-        </button>
-      </div>
-      {error && (
-        <p role="alert" className="text-red-500">
-          Impossible d’afficher ce PDF : {error.message}
-        </p>
-      )}
-      <div className="pdfSlick relative min-h-0 flex-1 rounded-lg border bg-gray-100">
-        <PDFSlickViewer viewerRef={viewerRef} usePDFSlickStore={usePDFSlickStore} />
-      </div>
-    </>
-  )
-}
 
 function PDFViewerContent({ id, token }: { id?: string; token?: string }): React.JSX.Element {
   const navigate = useNavigate()
-  const [document, setDocument] = useState<{ filename: string; data: ArrayBuffer }>()
+  const containerRef = useRef<HTMLDivElement>(null)
+  const viewerRef = useRef<PdfViewerHandle | null>(null)
+  const [filename, setFilename] = useState('Document PDF')
+  const [page, setPage] = useState(1)
+  const [total, setTotal] = useState(0)
   const [message, setMessage] = useState<string>()
 
   useEffect(() => {
     let active = true
+    let viewer: PdfViewerHandle | undefined
     const request = token
       ? window.api.document.preview(token)
       : window.api.document.view(Number(id))
@@ -86,18 +28,32 @@ function PDFViewerContent({ id, token }: { id?: string; token?: string }): React
         if (!active) return
         if (!result.success) {
           setMessage(result.message)
-        } else {
-          setDocument({
-            filename: result.filename,
-            data: Uint8Array.from(result.data).buffer
-          })
+          return
         }
+        setFilename(result.filename)
+        viewer = createPdfViewer({
+          container: containerRef.current!,
+          data: result.data,
+          onLoad: (pages) => {
+            if (active) setTotal(pages)
+          },
+          onPageChange: (currentPage) => {
+            if (active) setPage(currentPage)
+          },
+          onError: (error) => {
+            if (active) setMessage(`Impossible d’afficher ce PDF : ${error.message}`)
+          }
+        })
+        viewerRef.current = viewer
+        return viewer.ready
       })
       .catch(() => {
         if (active) setMessage('Impossible de charger ce document.')
       })
     return () => {
       active = false
+      viewerRef.current = null
+      void viewer?.destroy().catch((error) => console.error('PDF cleanup failed', error))
     }
   }, [id, token])
 
@@ -115,17 +71,59 @@ function PDFViewerContent({ id, token }: { id?: string; token?: string }): React
         >
           <ArrowLeft />
         </button>
-        <h1 className="truncate text-lg font-semibold">{document?.filename ?? 'Document PDF'}</h1>
+        <h1 className="truncate text-lg font-semibold">{filename}</h1>
       </div>
-      {message ? (
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="Page précédente"
+          disabled={!total || page <= 1}
+          onClick={() => viewerRef.current?.gotoPage(page - 1)}
+          className="disabled:opacity-40 cursor-pointer"
+        >
+          <ChevronLeft />
+        </button>
+        <span aria-live="polite">{total ? `${page} / ${total}` : 'Chargement…'}</span>
+        <button
+          type="button"
+          aria-label="Page suivante"
+          disabled={!total || page >= total}
+          onClick={() => viewerRef.current?.gotoPage(page + 1)}
+          className="disabled:opacity-40 cursor-pointer"
+        >
+          <ChevronRight />
+        </button>
+        <button
+          type="button"
+          aria-label="Réduire le zoom"
+          disabled={!total}
+          onClick={() => viewerRef.current?.zoomOut()}
+          className="ml-3 disabled:opacity-40 cursor-pointer"
+        >
+          <Minus />
+        </button>
+        <button
+          type="button"
+          aria-label="Augmenter le zoom"
+          disabled={!total}
+          onClick={() => viewerRef.current?.zoomIn()}
+          className="disabled:opacity-40 cursor-pointer"
+        >
+          <Plus />
+        </button>
+      </div>
+      {message && (
         <p role="alert" className="text-red-500">
           {message}
         </p>
-      ) : document ? (
-        <PDFPages key={token ?? id} data={document.data} />
-      ) : (
-        <p>Chargement du PDF…</p>
       )}
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border bg-gray-100">
+        <div
+          ref={containerRef}
+          className="absolute inset-0 overflow-auto"
+          aria-label="Document PDF"
+        />
+      </div>
     </div>
   )
 }

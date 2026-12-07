@@ -1,0 +1,239 @@
+/* eslint-disable @typescript-eslint/explicit-function-return-type */
+import { GlobalWorkerOptions } from 'pdfjs-dist'
+import * as testedViewer from '@tested-viewer'
+import { createPdf } from './fixture.js'
+
+GlobalWorkerOptions.workerSrc = new URL('./pdf.worker.min.mjs', location.href).href
+
+const counts = { created: 0, terminated: 0, live: 0 }
+const NativeWorker = window.Worker
+window.Worker = class extends NativeWorker {
+  constructor(...args) {
+    super(...args)
+    counts.created++
+    counts.live++
+    this.testTerminated = false
+  }
+  terminate() {
+    if (!this.testTerminated) {
+      this.testTerminated = true
+      counts.terminated++
+      counts.live--
+    }
+    return super.terminate()
+  }
+}
+const blobUrls = new Set()
+const createObjectURL = URL.createObjectURL.bind(URL)
+const revokeObjectURL = URL.revokeObjectURL.bind(URL)
+URL.createObjectURL = (blob) => {
+  const url = createObjectURL(blob)
+  blobUrls.add(url)
+  return url
+}
+URL.revokeObjectURL = (url) => {
+  blobUrls.delete(url)
+  return revokeObjectURL(url)
+}
+const listeners = new Set()
+const addEventListener = window.addEventListener.bind(window)
+const removeEventListener = window.removeEventListener.bind(window)
+window.addEventListener = (type, handler, options) => {
+  if (['keydown', 'beforeprint', 'afterprint'].includes(type)) {
+    const record = {
+      type,
+      handler,
+      capture: typeof options === 'boolean' ? options : !!options?.capture
+    }
+    if (!options?.signal?.aborted) listeners.add(record)
+    options?.signal?.addEventListener('abort', () => listeners.delete(record), { once: true })
+  }
+  return addEventListener(type, handler, options)
+}
+window.removeEventListener = (type, handler, options) => {
+  const capture = typeof options === 'boolean' ? options : !!options?.capture
+  for (const record of listeners) {
+    if (record.type === type && record.handler === handler && record.capture === capture)
+      listeners.delete(record)
+  }
+  return removeEventListener(type, handler, options)
+}
+
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
+function assert(value, message) {
+  if (!value) throw new Error(message)
+}
+async function until(predicate, message, timeout = 15000) {
+  const start = performance.now()
+  while (!predicate()) {
+    if (performance.now() - start > timeout) throw new Error(`Timed out: ${message}`)
+    await delay(30)
+  }
+}
+function metrics(label) {
+  const canvases = [...document.querySelectorAll('.page canvas')]
+  return {
+    label,
+    workers: counts.live,
+    blobUrls: blobUrls.size,
+    windowListeners: listeners.size,
+    pages: document.querySelectorAll('.page').length,
+    canvases: canvases.length,
+    pixels: canvases.reduce((sum, canvas) => sum + canvas.width * canvas.height, 0),
+    largestCanvas: Math.max(0, ...canvases.map((canvas) => canvas.width * canvas.height))
+  }
+}
+
+// Only this adapter depends on the controller's public interface.
+function mount(data = createPdf(), options = {}) {
+  const container = document.createElement('div')
+  container.id = 'container'
+  document.body.querySelector('#container')?.remove()
+  document.body.append(container)
+  const state = { pageNumber: 1, numPages: 0, loaded: false, errors: [] }
+  const controller = testedViewer.createPdfViewer({
+    container,
+    data,
+    onLoad: (pages) => Object.assign(state, { numPages: pages, loaded: true }),
+    onPageChange: (page) => {
+      state.pageNumber = page
+    },
+    onError: (error) => state.errors.push(String(error)),
+    ...options
+  })
+  return { container, controller, state }
+}
+
+function pageElement(pageNumber) {
+  return document.querySelector(`.page[data-page-number="${pageNumber}"]`)
+}
+async function rendered(pageNumber) {
+  await until(() => {
+    const element = pageElement(pageNumber)
+    return (
+      element?.querySelector('canvas')?.width > 0 &&
+      element?.querySelector('.textLayer span')?.textContent?.includes(`Page ${pageNumber} of`)
+    )
+  }, `page ${pageNumber} canvas and selectable text`)
+  await delay(150)
+}
+async function close(session) {
+  await session.controller.destroy()
+  session.container.remove()
+  await until(
+    () => counts.live === 0 && blobUrls.size === 0 && listeners.size === 0,
+    'workers, Blob URLs and listeners released'
+  )
+}
+
+window.runPdfRegression = async () => {
+  const results = []
+  let session
+  try {
+    for (let cycle = 1; cycle <= 3; cycle++) {
+      console.log('PDF TEST cycle', cycle)
+      session = mount()
+      await rendered(1)
+      assert(session.state.numPages === 500, 'Document must contain 500 pages')
+      for (const page of [50, 100, 250, 500]) {
+        session.controller.gotoPage(page)
+        await rendered(page)
+        const sample = metrics(`cycle-${cycle}-page-${page}`)
+        assert(sample.canvases <= 5, `Too many retained page canvases: ${sample.canvases}`)
+        assert(
+          sample.largestCanvas <= 4 * 1024 * 1024 + 8192,
+          `Canvas exceeds raster budget: ${sample.largestCanvas}`
+        )
+        results.push(sample)
+      }
+      session.controller.gotoPage(50)
+      await rendered(50)
+      session.controller.gotoPage(500)
+      await rendered(500)
+      const span = pageElement(500).querySelector('.textLayer span')
+      const range = document.createRange()
+      range.selectNodeContents(span)
+      window.getSelection().removeAllRanges()
+      window.getSelection().addRange(range)
+      assert(window.getSelection().toString().includes('Page 500'), 'Text must remain selectable')
+      window.getSelection().removeAllRanges()
+      await close(session)
+      results.push(metrics(`cycle-${cycle}-closed`))
+      session = undefined
+    }
+
+    console.log('PDF TEST resize and scroll')
+    session = mount()
+    await rendered(1)
+    const fittedWidth = pageElement(1).offsetWidth
+    session.container.style.width = '650px'
+    session.container.style.right = 'auto'
+    await until(() => pageElement(1).offsetWidth < fittedWidth, 'resize refits page width')
+    await rendered(1)
+    results.push(metrics('resized'))
+    session.container.style.removeProperty('width')
+    session.container.style.removeProperty('right')
+    await until(() => pageElement(1).offsetWidth === fittedWidth, 'resize restores page width')
+    session.container.scrollTop = pageElement(200).offsetTop
+    await until(() => session.state.pageNumber === 200, 'scroll updates current page')
+    await rendered(200)
+    results.push(metrics('scrolled'))
+    session.controller.gotoPage(300)
+    session.controller.gotoPage(450)
+    session.controller.gotoPage(100)
+    await rendered(100)
+    await until(() => !!pageElement(100).querySelector('.annotationLayer a'), 'internal PDF link')
+    pageElement(100).querySelector('.annotationLayer a').click()
+    await rendered(101)
+    results.push(metrics('internal-link-followed'))
+    const initialWidth = pageElement(101).offsetWidth
+    for (let i = 0; i < 12; i++) session.controller.zoomIn()
+    await until(() => pageElement(101).offsetWidth > initialWidth, 'zoom changes page width')
+    await rendered(101)
+    const zoomed = metrics('zoomed')
+    assert(
+      zoomed.largestCanvas <= 4 * 1024 * 1024 + 8192,
+      'Zoomed canvas must respect the raster budget'
+    )
+    results.push(zoomed)
+    await close(session)
+    session = undefined
+
+    console.log('PDF TEST pending loads')
+    for (let i = 0; i < 3; i++) {
+      session = mount()
+      // Let getDocument create its worker, but close before loading finishes.
+      await Promise.resolve()
+      await close(session)
+      results.push(metrics(`closed-during-load-${i + 1}`))
+      session = undefined
+    }
+
+    console.log('PDF TEST invalid documents')
+    session = mount(new TextEncoder().encode('This is not a PDF.'))
+    await until(() => session.state.errors.length > 0, 'invalid PDF error')
+    await close(session)
+    results.push(metrics('invalid-pdf-closed'))
+    session = undefined
+    // A bad input can throw synchronously inside getDocument. Its viewer and
+    // observers must still be cleaned up through the same failure path.
+    session = mount({ invalid: true })
+    await until(() => session.state.errors.length > 0, 'invalid input error')
+    await close(session)
+    results.push(metrics('invalid-input-closed'))
+    session = undefined
+    return {
+      success: true,
+      fixturePages: 500,
+      fixtureBytes: createPdf().byteLength,
+      workersCreated: counts.created,
+      workersTerminated: counts.terminated,
+      maxRetainedCanvases: Math.max(...results.map((sample) => sample.canvases)),
+      maxCanvasPixels: Math.max(...results.map((sample) => sample.largestCanvas)),
+      samples: results.length,
+      results
+    }
+  } finally {
+    if (session) await close(session)
+  }
+}
