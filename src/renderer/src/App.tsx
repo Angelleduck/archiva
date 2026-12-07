@@ -10,6 +10,7 @@ import Settings from './pages/settings'
 import { AuthProvider } from './auth/auth-provider'
 import { useAuth } from './auth/auth-context'
 import { Login, Register } from './pages/auth'
+import PDFViewerPage from './pages/pdf-viewer'
 
 function ProtectedLayout(): React.JSX.Element {
   const { status } = useAuth()
@@ -35,6 +36,14 @@ const router = createHashRouter([
       {
         path: 'documents',
         element: <Document />
+      },
+      {
+        path: 'documents/:id/view',
+        element: <PDFViewerPage />
+      },
+      {
+        path: 'import/preview/:token',
+        element: <PDFViewerPage />
       },
       {
         path: 'folders',

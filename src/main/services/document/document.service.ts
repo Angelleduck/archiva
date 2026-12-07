@@ -99,6 +99,13 @@ class DocumentService {
     }
   }
 
+  getById(id: number): Document | undefined {
+    if (!Number.isSafeInteger(id) || id <= 0) return undefined
+    return this.dbService.db
+      .prepare('SELECT * FROM documents WHERE id = ?')
+      .get(id) as Document | undefined
+  }
+
   private recoverPendingDeletes(): string[] {
     const db = this.dbService.db
     const warnings: string[] = []

@@ -16,6 +16,7 @@
     "test:rename": "node --test tests/document-rename.test.mjs",
     "test:auth": "node --test tests/auth.test.mjs",
     "test:delete": "node --test tests/document-delete.test.mjs",
+    "test:viewer": "node --test tests/document-viewer.test.mjs",
     "start": "electron-vite preview",
     "dev": "electron-vite dev",
     "build": "npm run typecheck && electron-vite build",
@@ -29,6 +30,7 @@
   "dependencies": {
     "@electron-toolkit/preload": "^3.0.2",
     "@electron-toolkit/utils": "^4.0.0",
+    "@pdfslick/react": "^4.0.3",
     "@tailwindcss/vite": "^4.3.2",
     "@tanstack/react-table": "^8.21.3",
     "better-sqlite3": "^12.11.1",

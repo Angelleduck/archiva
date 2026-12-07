@@ -4,8 +4,7 @@ import { File, Plus, X } from 'lucide-react'
 import type { FolderDocuments as FolderDocumentsType } from 'src/main/services/folder/folder.type'
 import { Glass } from '../svg/glass'
 import { useDoucmentSearch } from '@renderer/hooks/useDocumentSearch'
-import toast from 'react-hot-toast'
-import type { DocumentStatus } from 'src/main/services/document/document.type'
+import { useNavigate } from 'react-router-dom'
 
 interface DocumentSectionProps {
   folderDocuments: FolderDocumentsType[]
@@ -21,13 +20,7 @@ export function DocumentSection({
   onOpenDocumentModal
 }: DocumentSectionProps): React.JSX.Element {
   const { filteredDocuments, setText } = useDoucmentSearch(folderDocuments)
-
-  const handleOpenDocument = async (filePath: string, status: DocumentStatus): Promise<void> => {
-    const result = await window.api.document.open(filePath, status)
-    if (result.success === false && result.message) {
-      toast.error(result.message)
-    }
-  }
+  const navigate = useNavigate()
 
   return (
     <div
@@ -65,7 +58,7 @@ export function DocumentSection({
           <div
             key={doc.id}
             onClick={() => {
-              handleOpenDocument(doc.path, 'Already imported')
+               navigate(`/documents/${doc.id}/view`)
             }}
             className="flex items-center justify-between p-4 bg-gray-50 rounded-lg
                 hover:bg-gray-100 transition-colors cursor-pointer"

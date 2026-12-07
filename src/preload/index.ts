@@ -1,7 +1,6 @@
 import { contextBridge, ipcRenderer } from 'electron'
 import type {
   Document,
-  DocumentStatus,
   ImportFileType
 } from '../main/services/document/document.type'
 import type { Folder } from '../main/services/folder/folder.type'
@@ -23,8 +22,9 @@ const api = {
       ipcRenderer.invoke('document:import', documents, category, tags),
     getAll: (page: number, text: string) => ipcRenderer.invoke('document:get-all', page, text),
     getRecent: () => ipcRenderer.invoke('document:get-recentFiles'),
-    open: (filePath: string, status: DocumentStatus) =>
-      ipcRenderer.invoke('document:open', filePath, status),
+    open: (id: number) => ipcRenderer.invoke('document:open', id),
+    view: (id: number) => ipcRenderer.invoke('document:view', id),
+    preview: (token: string) => ipcRenderer.invoke('document:preview', token),
     delete: (data: Document[] | Document) => ipcRenderer.invoke('document:delete-file', data),
     stats: () => ipcRenderer.invoke('document:get-stats'),
     editDocumentTitle: (id: number, title: string) =>

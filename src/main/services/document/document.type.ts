@@ -13,6 +13,7 @@ interface Document {
 interface SelectedFiles {
   filename: string
   path: string
+  previewToken: string
 }
 interface StatsType {
   total_file: number
@@ -24,12 +25,14 @@ interface ImportFileType {
   filename: string
   path: string
 }
-type DocumentStatus = 'Already imported' | 'Not imported'
 type AddFileType = { success: boolean; message?: string; fileNotImported?: string }
 type GetAllType = { success: true; data: Document[] } | { success: false; message?: string }
 type GetRecentType = { success: true; data: Document[] } | { success: false; message?: string }
 type DeleteType = { success: boolean; message?: string; warning?: string }
 type OpenDocumentType = { success: boolean; message?: string }
+type ViewDocumentType =
+  | { success: true; data: Uint8Array; filename: string }
+  | { success: false; message: string }
 type SelectFile = { success: true; data: SelectedFiles[] } | { success: false; message?: string }
 type GetStatsType = { success: true; data: StatsType } | { success: false; message?: string }
 type editDocumentTitleType = { success: boolean; message?: string }
@@ -45,11 +48,11 @@ export type {
   DeleteType,
   Document,
   OpenDocumentType,
+  ViewDocumentType,
   SelectFile,
   SelectedFiles,
   GetStatsType,
   editDocumentTitleType,
   getDocumentCountType,
-  DocumentStatus,
   ImportDocucmentType
 }

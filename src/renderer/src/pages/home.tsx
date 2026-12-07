@@ -1,11 +1,11 @@
 import { DataTable } from '@renderer/components/document/data-table'
 import { getColumns } from '@renderer/components/document/columns'
 
-import { StatsCard } from '@renderer/components/home/stats-card'
 import { useEffect, useState } from 'react'
 import { formatSize } from '@renderer/helper/utils'
+import type { Document as DocumentType } from 'src/main/services/document/document.type'
 
-export default function Home(): React.JSX.Element {
+export default function Home(): React.JSX.Element | null {
   const [stats, setStats] = useState({
     totalDocuments: 0,
     totalFolders: 0,
@@ -13,12 +13,8 @@ export default function Home(): React.JSX.Element {
   })
 
   const [documents, setDocuments] = useState<DocumentType[]>([])
-  // const [showDeleteModal, setShowDeleteModal] = useState(false)
-  // const [documentObject, setDocumentObject] = useState({ name: '', id: 0 })
   const [isLoading, setIsLoading] = useState(true)
-  // const [showEdidtTitleModal, setShowEditTileModal] = useState(false)
   const [trigger, setTrigger] = useState(0)
-  const [page, setPage] = useState(1)
 
   useEffect(() => {
     async function getAlldocument(): Promise<void> {
@@ -29,7 +25,7 @@ export default function Home(): React.JSX.Element {
       setIsLoading(false)
     }
     getAlldocument()
-  }, [trigger, page])
+  }, [trigger])
 
   useEffect(() => {
     async function getStats(): Promise<void> {
@@ -45,16 +41,6 @@ export default function Home(): React.JSX.Element {
     }
     getStats()
   }, [])
-
-  const handlePageUpdate = (selectedPage: number): void => {
-    setPage(selectedPage)
-  }
-
-  const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>): void => {
-    e.preventDefault()
-    setPage(1)
-    setTrigger((prev) => prev + 1)
-  }
 
   const handleTrigger = (): void => {
     setTrigger((prev) => prev + 1)

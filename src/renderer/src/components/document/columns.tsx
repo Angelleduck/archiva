@@ -17,8 +17,9 @@ import {
 
 import { Checkbox } from '../ui/checkbox'
 import { formatSize } from '@renderer/helper/utils'
-import type { Document, DocumentStatus } from 'src/main/services/document/document.type'
+import type { Document } from 'src/main/services/document/document.type'
 import toast from 'react-hot-toast'
+import { Link } from 'react-router-dom'
 
 type ColumnOptions = {
   selectable?: boolean
@@ -26,8 +27,8 @@ type ColumnOptions = {
   onDelete?: (document: Document) => void
 }
 
-const handleOpenDocument = async (filePath: string, status: DocumentStatus): Promise<void> => {
-  const result = await window.api.document.open(filePath, status)
+const handleOpenDocument = async (id: number): Promise<void> => {
+  const result = await window.api.document.open(id)
   if (result.success === false && result.message) {
     toast.error(result.message)
   }
@@ -66,12 +67,12 @@ export const getColumns = ({
     header: 'Nom',
     cell: ({ row }) => {
       return (
-        <div
-          onClick={() => handleOpenDocument(row.original.path, 'Already imported')}
-          className="truncate max-w-[50ch] cursor-pointer hover:underline hover:text-blue-400"
+        <Link
+          to={`/documents/${row.original.id}/view`}
+          className="block truncate max-w-[50ch] hover:underline hover:text-blue-400"
         >
           {row.getValue('filename')}
-        </div>
+        </Link>
       )
     }
   },
@@ -115,7 +116,11 @@ export const getColumns = ({
                   <DropdownMenuSubTrigger>Ouvrir avec</DropdownMenuSubTrigger>
                   <DropdownMenuPortal>
                     <DropdownMenuSubContent>
-                      <DropdownMenuItem>PDF viewer</DropdownMenuItem>
+                       <DropdownMenuItem
+                         onSelect={() => handleOpenDocument(row.original.id)}
+                       >
+                         PDF viewer
+                       </DropdownMenuItem>
                     </DropdownMenuSubContent>
                   </DropdownMenuPortal>
                 </DropdownMenuSub>

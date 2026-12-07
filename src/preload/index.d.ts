@@ -2,7 +2,6 @@ import { ElectronAPI } from '@electron-toolkit/preload'
 import type {
   DeleteType,
   Document,
-  DocumentStatus,
   editDocumentTitleType,
   GetAllType,
   getDocumentCountType,
@@ -11,7 +10,8 @@ import type {
   ImportDocucmentType,
   ImportFileType,
   OpenDocumentType,
-  SelectFile
+  SelectFile,
+  ViewDocumentType
 } from '../main/services/document/document.type'
 import type {
   AddDocumentType,
@@ -46,7 +46,9 @@ declare global {
         importFile: (documents: ImportFileType[]) => Promise<ImportDocucmentType>
         getAll: (offset: number, text: string) => Promise<GetAllType>
         getRecent: () => Promise<GetRecentType>
-        open: (path: string, status: DocumentStatus) => Promise<OpenDocumentType>
+        open: (id: number) => Promise<OpenDocumentType>
+        view: (id: number) => Promise<ViewDocumentType>
+        preview: (token: string) => Promise<ViewDocumentType>
         delete: (data: Document[] | Document) => Promise<DeleteType>
         editDocumentTitle: (id: number, title: string) => Promise<editDocumentTitleType>
         stats: () => Promise<GetStatsType>
