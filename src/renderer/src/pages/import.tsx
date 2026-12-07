@@ -64,13 +64,21 @@ export default function Import(): React.JSX.Element {
     }
   }
 
-  const handleDeleteFile = async (doc: DocumentType | undefined): Promise<void> => {
-    // later no undefined
-    if (!doc) return
-    await window.api.document.delete(doc)
-
-    setTrigger((prev) => prev + 1)
-    handleCloseDeleteModal()
+  const handleDeleteFile = async (doc: DocumentType): Promise<boolean> => {
+    try {
+      const result = await window.api.document.delete(doc)
+      if (!result.success) {
+        toast.error(result.message || 'Impossible de supprimer ce document.')
+        return false
+      }
+      toast.success(result.message || 'Document supprimé.')
+      if (result.warning) toast(result.warning, { icon: '⚠️' })
+      setTrigger((prev) => prev + 1)
+      return true
+    } catch {
+      toast.error('Impossible de supprimer ce document.')
+      return false
+    }
   }
 
   const handleCloseDeleteModal = (): void => {
@@ -84,11 +92,10 @@ export default function Import(): React.JSX.Element {
 
   return (
     <>
-      {showDeleteModal && (
+      {showDeleteModal && documentObject && (
         <DeleteModal
           onCloseModal={handleCloseDeleteModal}
           doc={documentObject}
-          type="document"
           onDelete={handleDeleteFile}
         />
       )}

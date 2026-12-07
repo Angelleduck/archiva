@@ -1,6 +1,7 @@
 import { getColumns } from '@renderer/components/document/columns'
 import { DataTable } from '@renderer/components/document/data-table'
 import { RenameModal } from '@renderer/components/document/modal/rename'
+import { DeleteModal } from '@renderer/components/document/modal/delete'
 // import { DeleteModal } from '@renderer/components/folder/modal/delete'
 // import { EditTitleModal } from '@renderer/components/folder/modal/edit-title'
 import { Paginate } from '@renderer/components/paginate'
@@ -20,6 +21,7 @@ export default function Document(): React.JSX.Element | null {
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(0)
   const [documentToRename, setDocumentToRename] = useState<DocumentType | null>(null)
+  const [documentToDelete, setDocumentToDelete] = useState<DocumentType | null>(null)
 
   const [text, setText] = useState('')
   const [value] = useDebounce(text, 400)
@@ -83,8 +85,12 @@ export default function Document(): React.JSX.Element | null {
     setTrigger((prev) => prev + 1)
   }
 
-  const handleTrigger = (): void => {
-    setTrigger((prev) => prev + 1)
+  const handleTrigger = (deletedCount = 0): void => {
+    if (deletedCount > 0 && documents.length <= deletedCount && page > 1) {
+      setPage(page - 1)
+    } else {
+      setTrigger((prev) => prev + 1)
+    }
   }
 
   const handleRename = async (id: number, filename: string): Promise<boolean> => {
@@ -104,6 +110,23 @@ export default function Document(): React.JSX.Element | null {
     }
   }
 
+  const handleDelete = async (document: DocumentType): Promise<boolean> => {
+    try {
+      const result = await window.api.document.delete(document)
+      if (!result.success) {
+        toast.error(result.message || 'Impossible de supprimer ce document.')
+        return false
+      }
+      toast.success(result.message || 'Document supprimé.')
+      if (result.warning) toast(result.warning, { icon: '⚠️' })
+      handleTrigger(1)
+      return true
+    } catch {
+      toast.error('Impossible de supprimer ce document.')
+      return false
+    }
+  }
+
   if (isLoading) return null
 
   return (
@@ -113,6 +136,13 @@ export default function Document(): React.JSX.Element | null {
           document={documentToRename}
           onClose={() => setDocumentToRename(null)}
           onRename={handleRename}
+        />
+      )}
+      {documentToDelete && (
+        <DeleteModal
+          doc={documentToDelete}
+          onCloseModal={() => setDocumentToDelete(null)}
+          onDelete={handleDelete}
         />
       )}
       <div>
@@ -132,7 +162,7 @@ export default function Document(): React.JSX.Element | null {
 
         <div className="container mx-auto py-3">
           <DataTable
-            columns={getColumns({ onRename: setDocumentToRename })}
+            columns={getColumns({ onRename: setDocumentToRename, onDelete: setDocumentToDelete })}
             data={documents}
             onTrigger={handleTrigger}
           />

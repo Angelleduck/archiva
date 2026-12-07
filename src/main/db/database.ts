@@ -58,6 +58,11 @@ class DatabaseService {
   }
   setUpDatabase(): void {
     this.db.exec(`
+      CREATE TABLE IF NOT EXISTS document_deletions (
+        document_id INTEGER PRIMARY KEY,
+        original_path TEXT NOT NULL,
+        staged_path TEXT NOT NULL
+      );
       CREATE TABLE IF NOT EXISTS storage_location (
         id INTEGER PRIMARY KEY CHECK (id = 1),
         path TEXT NOT NULL

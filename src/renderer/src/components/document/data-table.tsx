@@ -10,17 +10,20 @@ import { useEffect, useState } from 'react'
 import { Button } from '../ui/button'
 import type { Document } from 'src/main/services/document/document.type'
 import toast from 'react-hot-toast'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '../ui/dialog'
 
 interface DataTableProps {
   columns: ColumnDef<Document>[]
   data: Document[]
-  onTrigger: () => void
+  onTrigger: (deletedCount?: number) => void
 }
 
 export function DataTable({ columns, data, onTrigger }: DataTableProps): React.JSX.Element {
   const [rowSelection, setRowSelection] = useState({})
   const [selectedRows, setSelectedRows] = useState<Document[]>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const table = useReactTable({
     data,
     columns,
@@ -39,23 +42,54 @@ export function DataTable({ columns, data, onTrigger }: DataTableProps): React.J
   }, [rowSelection, table])
 
   const handleDeleteFile = async (): Promise<void> => {
-    const result = await window.api.document.delete(selectedRows)
-    if (!result.success && result.message) {
-      toast.error(result.message)
-      // return later
-    } else if (result.success && result.message) {
-      toast.success(result.message)
+    if (deleting) return
+    setDeleting(true)
+    try {
+      const result = await window.api.document.delete(selectedRows)
+      if (!result.success) {
+        toast.error(result.message || 'Impossible de supprimer les documents.')
+        return
+      }
+      toast.success(result.message || 'Documents supprimés.')
+      if (result.warning) toast(result.warning, { icon: '⚠️' })
+      setConfirmDelete(false)
+      onTrigger(selectedRows.length)
+      setRowSelection({})
+    } catch {
+      toast.error('Impossible de supprimer les documents.')
+    } finally {
+      setDeleting(false)
     }
-    onTrigger()
-    setRowSelection({})
   }
 
   return (
     <div>
+      <Dialog
+        open={confirmDelete}
+        onOpenChange={(open) => {
+          if (!deleting) setConfirmDelete(open)
+        }}
+      >
+        <DialogContent>
+          <DialogTitle>Supprimer {selectedRows.length} document(s) ?</DialogTitle>
+          <DialogDescription>
+            Les fichiers stockés dans la bibliothèque seront supprimés et retirés de tous leurs
+            dossiers. Les fichiers en dehors de la bibliothèque ne seront pas modifiés.
+          </DialogDescription>
+          <DialogFooter>
+            <Button variant="outline" disabled={deleting} onClick={() => setConfirmDelete(false)}>
+              Annuler
+            </Button>
+            <Button variant="destructive" disabled={deleting} onClick={handleDeleteFile}>
+              {deleting ? 'Suppression…' : 'Supprimer'}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <div className="flex justify-end my-4 min-h-9">
         {table.getFilteredSelectedRowModel().rows.length > 0 && (
           <Button
-            onClick={handleDeleteFile}
+            onClick={() => setConfirmDelete(true)}
             size="lg"
             className="bg-destructive/80 hover:bg-destructive"
           >

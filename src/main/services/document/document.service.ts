@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
+import { randomUUID } from 'node:crypto'
 import DatabaseService from '../../db/database'
 import type {
   AddFileProps,
@@ -13,11 +14,22 @@ import type {
   GetStatsType
 } from './document.type'
 
+function pathExists(file: string): boolean {
+  try {
+    fs.lstatSync(file)
+    return true
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return false
+    throw error
+  }
+}
+
 class DocumentService {
   private dbService: DatabaseService
 
   constructor() {
     this.dbService = DatabaseService.getInstance()
+    for (const warning of this.recoverPendingDeletes()) console.error(warning)
   }
 
   addFile(data: AddFileProps): AddFileType {
@@ -87,43 +99,157 @@ class DocumentService {
     }
   }
 
-  async delete(data: Document): Promise<DeleteType> {
-    if (!this.dbService.beginMutation()) return { success: false }
+  private recoverPendingDeletes(): string[] {
+    const db = this.dbService.db
+    const warnings: string[] = []
+    const pending = db
+      .prepare('SELECT document_id, original_path, staged_path FROM document_deletions')
+      .all() as { document_id: number; original_path: string; staged_path: string }[]
+
+    for (const entry of pending) {
+      try {
+        const document = db.prepare('SELECT id FROM documents WHERE id = ?').get(entry.document_id)
+        if (document) {
+          if (pathExists(entry.staged_path)) {
+            if (pathExists(entry.original_path)) {
+              throw new Error('Both the original and staged files exist')
+            }
+            fs.renameSync(entry.staged_path, entry.original_path)
+          }
+        } else if (pathExists(entry.staged_path)) {
+          // The database commit succeeded before the app stopped.
+          fs.unlinkSync(entry.staged_path)
+        }
+        db.prepare('DELETE FROM document_deletions WHERE document_id = ?').run(entry.document_id)
+      } catch (error) {
+        warnings.push(`Récupération de ${entry.original_path} impossible : ${String(error)}`)
+      }
+    }
+    return warnings
+  }
+
+  private deleteFiles(documents: Document[]): DeleteType {
+    if (!this.dbService.beginMutation()) {
+      return { success: false, message: 'Un déplacement des documents est en cours.' }
+    }
+    const db = this.dbService.db
+    let committed = false
     try {
-      const stmtPath = this.dbService.db.prepare(`
-        SELECT path FROM documents
-        WHERE id = ?
-      `)
-      const result = stmtPath.get(data.id) as { path: string }
+      if (!Array.isArray(documents) || documents.length === 0) {
+        return { success: false, message: 'Aucun document sélectionné.' }
+      }
+      const ids = [...new Set(documents.map((document) => document?.id))]
+      if (ids.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
+        return { success: false, message: 'Sélection de documents invalide.' }
+      }
+      const select = db.prepare('SELECT id, filename, path FROM documents WHERE id = ?')
+      const rows = ids.map(
+        (id) => select.get(id) as Pick<Document, 'id' | 'filename' | 'path'> | undefined
+      )
+      if (rows.some((row) => !row)) {
+        return { success: false, message: 'Un document sélectionné est introuvable.' }
+      }
+      const entries = rows as Pick<Document, 'id' | 'filename' | 'path'>[]
+      const staged: { id: number; original: string; temporary: string }[] = []
+      let missing = 0
 
-      await fs.promises.unlink(result.path)
+      for (const document of entries) {
+        if (db.prepare('SELECT 1 FROM document_deletions WHERE document_id = ?').get(document.id)) {
+          return {
+            success: false,
+            message: `Une suppression précédente de ${document.filename} doit être récupérée.`
+          }
+        }
+        try {
+          const stat = fs.lstatSync(document.path)
+          if (!stat.isFile()) {
+            return {
+              success: false,
+              message: `${document.filename} n'est pas un fichier régulier.`
+            }
+          }
+          staged.push({
+            id: document.id,
+            original: document.path,
+            temporary: path.join(path.dirname(document.path), `.archiva-delete-${randomUUID()}`)
+          })
+        } catch (error) {
+          if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+            missing++
+            continue
+          }
+          throw error
+        }
+      }
 
-      const stmt = this.dbService.db.prepare('DELETE FROM documents WHERE id = ?')
-      stmt.run(data.id)
-      return { success: true }
-    } catch {
-      return { success: false }
+      // Persist the recovery journal before moving any files. It has no
+      // foreign key: it must survive the document row's deletion.
+      db.transaction(() => {
+        const insert = db.prepare(
+          'INSERT INTO document_deletions (document_id, original_path, staged_path) VALUES (?, ?, ?)'
+        )
+        for (const entry of staged) insert.run(entry.id, entry.original, entry.temporary)
+      })()
+      for (const entry of staged) fs.renameSync(entry.original, entry.temporary)
+
+      db.transaction(() => {
+        const remove = db.prepare('DELETE FROM documents WHERE id = ? AND path = ?')
+        for (const document of entries) {
+          if (remove.run(document.id, document.path).changes !== 1) {
+            throw new Error('La bibliothèque a changé pendant la suppression.')
+          }
+        }
+      })()
+      committed = true
+
+      // A failed final cleanup leaves a journal entry for the next launch.
+      const warnings = this.recoverPendingDeletes()
+      return {
+        success: true,
+        message: `${entries.length} document(s) supprimé(s) de la bibliothèque.`,
+        ...(missing || warnings.length
+          ? {
+              warning: [
+                ...(missing
+                  ? [`${missing} fichier(s) déjà absent(s) : références supprimées.`]
+                  : []),
+                ...(warnings.length
+                  ? ['Certaines copies temporaires seront nettoyées au prochain démarrage.']
+                  : [])
+              ].join(' ')
+            }
+          : {})
+      }
+    } catch (error) {
+      if (!committed) {
+        const warnings = this.recoverPendingDeletes()
+        return {
+          success: false,
+          message: warnings.length
+            ? 'Suppression annulée. Certains fichiers doivent être restaurés au prochain démarrage.'
+            : `Suppression annulée : ${String(error)}`
+        }
+      }
+      return {
+        success: true,
+        message: 'Document(s) supprimé(s) de la bibliothèque.',
+        warning: 'Le nettoyage des copies temporaires sera réessayé au prochain démarrage.'
+      }
     } finally {
       this.dbService.endMutation()
     }
   }
 
+  async delete(data: Document): Promise<DeleteType> {
+    return this.deleteFiles([data])
+  }
+
   async deleteMultipleFiles(datas: Document[]): Promise<DeleteType> {
-    for (const data of datas) {
-      const result = await this.delete(data)
-      if (!result.success) {
-        return { success: false, message: `${data.filename} n'a pas pu etre supprimé` }
-      }
-    }
-    return { success: true, message: 'tout les fichiers on été supprimé' }
+    return this.deleteFiles(datas)
   }
 
   async deleteSingleFile(data: Document): Promise<DeleteType> {
-    const result = await this.delete(data)
-    if (!result.success) {
-      return { success: false, message: `${data.filename} n'a pas pu etre supprimé` }
-    }
-    return { success: true, message: 'fichies supprimé' }
+    return this.deleteFiles([data])
   }
 
   editDocumentTitle(id: number, title: string): editDocumentTitleType {

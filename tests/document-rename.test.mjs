@@ -25,9 +25,14 @@ function fixture() {
     path.join(process.env.LOCALAPPDATA || process.cwd(), 'Temp', 'opencode', 'archiva-rename-')
   )
   const db = new DatabaseSync(':memory:')
-  db.exec(
-    'CREATE TABLE documents (id INTEGER PRIMARY KEY, filename TEXT UNIQUE, path TEXT NOT NULL)'
-  )
+  db.exec(`
+    CREATE TABLE documents (id INTEGER PRIMARY KEY, filename TEXT UNIQUE, path TEXT NOT NULL);
+    CREATE TABLE document_deletions (
+      document_id INTEGER PRIMARY KEY,
+      original_path TEXT NOT NULL,
+      staged_path TEXT NOT NULL
+    );
+  `)
   const dbService = {
     db,
     documentsDir: folder,

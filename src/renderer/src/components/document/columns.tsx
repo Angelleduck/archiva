@@ -23,6 +23,7 @@ import toast from 'react-hot-toast'
 type ColumnOptions = {
   selectable?: boolean
   onRename?: (document: Document) => void
+  onDelete?: (document: Document) => void
 }
 
 const handleOpenDocument = async (filePath: string, status: DocumentStatus): Promise<void> => {
@@ -56,7 +57,8 @@ const selectionColumn: ColumnDef<Document> = {
 
 export const getColumns = ({
   selectable = true,
-  onRename
+  onRename,
+  onDelete
 }: ColumnOptions = {}): ColumnDef<Document>[] => [
   ...(selectable ? [selectionColumn] : []),
   {
@@ -117,7 +119,11 @@ export const getColumns = ({
                     </DropdownMenuSubContent>
                   </DropdownMenuPortal>
                 </DropdownMenuSub>
-                <DropdownMenuItem>Supprimer</DropdownMenuItem>
+                {onDelete && (
+                  <DropdownMenuItem onSelect={() => onDelete(row.original)}>
+                    Supprimer
+                  </DropdownMenuItem>
+                )}
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
