@@ -1,15 +1,16 @@
-import { AnnotationEditorType, getDocument, PDFDataRangeTransport } from 'pdfjs-dist'
+import { AnnotationEditorType, getDocument } from 'pdfjs-dist'
 import { EventBus, PDFLinkService, PDFViewer, RenderingStates } from 'pdfjs-dist/web/pdf_viewer.mjs'
 import type { PDFPageView } from 'pdfjs-dist/web/pdf_viewer.mjs'
+import {
+  IpcPdfRangeTransport,
+  PDF_RANGE_CHUNK_BYTES,
+  type PdfRangeSource
+} from './pdf-range-transport'
+
+export type { PdfRangeSource } from './pdf-range-transport'
 
 // A base canvas is at most 16 MiB of RGBA pixels. Detail canvases are disabled.
 export const MAX_CANVAS_PIXELS = 4 * 1024 * 1024
-
-export interface PdfRangeSource {
-  length: number
-  readRange: (begin: number, end: number) => Promise<Uint8Array>
-  close: () => Promise<void>
-}
 
 type PdfViewerOptions = {
   container: HTMLDivElement
@@ -17,36 +18,6 @@ type PdfViewerOptions = {
   onPageChange: (page: number) => void
   onError: (error: Error) => void
 } & ({ data: Uint8Array; range?: never } | { data?: never; range: PdfRangeSource })
-
-class IpcPdfRangeTransport extends PDFDataRangeTransport {
-  private aborted = false
-
-  constructor(
-    private readonly source: PdfRangeSource,
-    private readonly onFailure: (error: Error) => void
-  ) {
-    super(source.length, null)
-  }
-
-  requestDataRange(begin: number, end: number): void {
-    void this.source
-      .readRange(begin, end)
-      .then((data) => {
-        if (this.aborted) return
-        if (data.length !== end - begin) throw new Error('Lecture PDF incomplète.')
-        this.onDataRange(begin, data)
-      })
-      .catch((reason: unknown) => {
-        if (!this.aborted) {
-          this.onFailure(reason instanceof Error ? reason : new Error(String(reason)))
-        }
-      })
-  }
-
-  abort(): void {
-    this.aborted = true
-  }
-}
 
 export interface PdfViewerHandle {
   ready: Promise<void>
@@ -197,7 +168,7 @@ export function createPdfViewer({
       loadingTask = getDocument({
         data: range ? undefined : data,
         range: transport,
-        rangeChunkSize: 256 * 1024,
+        rangeChunkSize: PDF_RANGE_CHUNK_BYTES,
         // Also prevents PDFViewer eagerly retrieving all 500+ page proxies.
         disableAutoFetch: true,
         disableStream: true,

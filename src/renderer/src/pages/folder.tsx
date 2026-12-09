@@ -10,12 +10,11 @@ import { useDebounce } from 'use-debounce'
 import { useNavigate, useParams } from 'react-router-dom'
 import toast from 'react-hot-toast'
 
-export default function Folder(): React.JSX.Element | null {
+function FolderContent({ id }: { id: string | undefined }): React.JSX.Element | null {
   const [showFolderModal, setShowFolderModal] = useState(false)
   const [showDocumentModal, setShowDocumentModal] = useState(false)
 
   const navigate = useNavigate()
-  const { id } = useParams()
 
   const [searchTerm, setSearchTerm] = useState('')
   const [appliedSubfolderSearch] = useDebounce(searchTerm, 400)
@@ -155,4 +154,10 @@ export default function Folder(): React.JSX.Element | null {
       </div>
     </>
   )
+}
+
+export default function Folder(): React.JSX.Element {
+  const { id } = useParams()
+  // A different folder starts with fresh search fields, pagination and dialogs.
+  return <FolderContent key={id} id={id} />
 }

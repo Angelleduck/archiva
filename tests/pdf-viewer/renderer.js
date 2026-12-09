@@ -230,6 +230,34 @@ window.runPdfRegression = async () => {
     results.push(metrics('range-source-closed'))
     session = undefined
 
+    console.log('PDF TEST large image range loading')
+    const imagePdf = createPdf(370, 0, true)
+    let imageBytesRead = 0
+    let maxImageRange = 0
+    session = mount(undefined, {
+      range: {
+        length: imagePdf.length,
+        readRange: async (begin, end) => {
+          assert(end - begin <= 512 * 1024, 'Read exceeds the document:read-range IPC limit')
+          imageBytesRead += end - begin
+          maxImageRange = Math.max(maxImageRange, end - begin)
+          return imagePdf.slice(begin, end)
+        },
+        close: async () => {}
+      }
+    })
+    await rendered(1)
+    await until(() => pageElement(1)?.dataset.loaded === 'true', 'large image finishes rendering')
+    assert(session.state.numPages === 370, 'Large image fixture must contain 370 pages')
+    assert(imageBytesRead > 3 * 1024 * 1024, 'The large image stream must actually be read')
+    assert(maxImageRange <= 512 * 1024, 'Image reads must respect the IPC limit')
+    assert(session.state.errors.length === 0, session.state.errors.join('\n'))
+    session.controller.gotoPage(370)
+    await rendered(370)
+    await close(session)
+    results.push(metrics('large-image-source-closed'))
+    session = undefined
+
     console.log('PDF TEST pending loads')
     for (let i = 0; i < 3; i++) {
       session = mount()
