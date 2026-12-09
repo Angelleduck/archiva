@@ -1,16 +1,51 @@
-import { AnnotationEditorType, getDocument } from 'pdfjs-dist'
+import { AnnotationEditorType, getDocument, PDFDataRangeTransport } from 'pdfjs-dist'
 import { EventBus, PDFLinkService, PDFViewer, RenderingStates } from 'pdfjs-dist/web/pdf_viewer.mjs'
 import type { PDFPageView } from 'pdfjs-dist/web/pdf_viewer.mjs'
 
 // A base canvas is at most 16 MiB of RGBA pixels. Detail canvases are disabled.
 export const MAX_CANVAS_PIXELS = 4 * 1024 * 1024
 
-interface PdfViewerOptions {
+export interface PdfRangeSource {
+  length: number
+  readRange: (begin: number, end: number) => Promise<Uint8Array>
+  close: () => Promise<void>
+}
+
+type PdfViewerOptions = {
   container: HTMLDivElement
-  data: Uint8Array
   onLoad: (pages: number) => void
   onPageChange: (page: number) => void
   onError: (error: Error) => void
+} & ({ data: Uint8Array; range?: never } | { data?: never; range: PdfRangeSource })
+
+class IpcPdfRangeTransport extends PDFDataRangeTransport {
+  private aborted = false
+
+  constructor(
+    private readonly source: PdfRangeSource,
+    private readonly onFailure: (error: Error) => void
+  ) {
+    super(source.length, null)
+  }
+
+  requestDataRange(begin: number, end: number): void {
+    void this.source
+      .readRange(begin, end)
+      .then((data) => {
+        if (this.aborted) return
+        if (data.length !== end - begin) throw new Error('Lecture PDF incomplète.')
+        this.onDataRange(begin, data)
+      })
+      .catch((reason: unknown) => {
+        if (!this.aborted) {
+          this.onFailure(reason instanceof Error ? reason : new Error(String(reason)))
+        }
+      })
+  }
+
+  abort(): void {
+    this.aborted = true
+  }
 }
 
 export interface PdfViewerHandle {
@@ -25,6 +60,7 @@ export interface PdfViewerHandle {
 export function createPdfViewer({
   container,
   data,
+  range,
   onLoad,
   onPageChange,
   onError
@@ -136,9 +172,11 @@ export function createPdfViewer({
     linkService.setDocument(null)
     lifetime.abort()
     element.remove()
-    destruction = Promise.all([loadingTask?.destroy(), viewer.l10n?.destroy()]).then(
-      () => undefined
-    )
+    destruction = Promise.all([
+      loadingTask?.destroy(),
+      viewer.l10n?.destroy(),
+      range?.close()
+    ]).then(() => undefined)
     return destruction
   }
 
@@ -147,9 +185,19 @@ export function createPdfViewer({
   const ready = Promise.resolve()
     .then(() => {
       if (disposed) return
-      // PDF.js transfers this IPC buffer to its worker. Do not reuse the bytes.
+      const transport = range
+        ? new IpcPdfRangeTransport(range, (error) => {
+            if (disposed) return
+            onError(error)
+            void destroy().catch((reason) => console.error('PDF cleanup failed', reason))
+          })
+        : undefined
+      // For the in-memory test fixture, PDF.js transfers data to its worker.
+      // App documents instead fetch only the ranges PDF.js actually needs.
       loadingTask = getDocument({
-        data,
+        data: range ? undefined : data,
+        range: transport,
+        rangeChunkSize: 256 * 1024,
         // Also prevents PDFViewer eagerly retrieving all 500+ page proxies.
         disableAutoFetch: true,
         disableStream: true,

@@ -20,21 +20,22 @@ export function registerIpc({
   storeService: StoreService
   authService: AuthService
   isTrustedSender: (event: IpcMainInvokeEvent) => boolean
-}): void {
+}): () => void {
   const localHandle: typeof ipcMain.handle = (channel, listener) => {
     ipcMain.handle(channel, (event, ...args) => {
       if (!isTrustedSender(event)) throw new Error('UNTRUSTED_SENDER')
       return listener(event, ...args)
     })
   }
-  registerAuthIpc(authService, localHandle)
   const protectedHandle: typeof ipcMain.handle = (channel, listener) => {
     localHandle(channel, (event, ...args) => {
       if (!authService.isAuthenticated()) throw new Error('AUTH_REQUIRED')
       return listener(event, ...args)
     })
   }
-  registerDocumentIpc(documentService, protectedHandle)
+  const closeViews = registerDocumentIpc(documentService, protectedHandle, localHandle)
+  registerAuthIpc(authService, localHandle, closeViews)
   registerFolderIpc(folderService, protectedHandle)
   registerStoreIpc(storeService, protectedHandle)
+  return closeViews
 }

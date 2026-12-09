@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import toast from 'react-hot-toast'
 import type { Document } from 'src/main/services/document/document.type'
+import { validateRenameFilename } from './rename-filename'
 
 interface RenameModalProps {
   document: Document
@@ -13,11 +15,15 @@ export function RenameModal({ document, onClose, onRename }: RenameModalProps): 
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
-    const trimmed = name.trim().replace(/\.pdf$/i, '')
-    if (!trimmed || saving) return
+    if (saving) return
+    const { filename, error } = validateRenameFilename(name)
+    if (error) {
+      toast.error(error)
+      return
+    }
     setSaving(true)
     try {
-      if (await onRename(document.id, `${trimmed}.pdf`)) onClose()
+      if (await onRename(document.id, filename)) onClose()
     } finally {
       setSaving(false)
     }
@@ -37,7 +43,6 @@ export function RenameModal({ document, onClose, onRename }: RenameModalProps): 
             onChange={(event) => setName(event.target.value)}
             className="w-full py-2 outline-none"
             autoFocus
-            required
           />
           <span className="text-gray-secondary">.pdf</span>
         </div>

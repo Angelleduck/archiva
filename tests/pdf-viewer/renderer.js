@@ -199,6 +199,37 @@ window.runPdfRegression = async () => {
     await close(session)
     session = undefined
 
+    console.log('PDF TEST bounded range loading')
+    const pdfBytes = createPdf(500, 8 * 1024 * 1024)
+    let maxRange = 0
+    let rangeCalls = 0
+    let rangeBytesRead = 0
+    let closedRanges = 0
+    session = mount(undefined, {
+      range: {
+        length: pdfBytes.length,
+        readRange: async (begin, end) => {
+          rangeCalls++
+          maxRange = Math.max(maxRange, end - begin)
+          rangeBytesRead += end - begin
+          return pdfBytes.slice(begin, end)
+        },
+        close: async () => {
+          closedRanges++
+        }
+      }
+    })
+    await rendered(1)
+    session.controller.gotoPage(500)
+    await rendered(500)
+    assert(rangeCalls > 0, 'Range loading must request bytes on demand')
+    assert(maxRange <= 256 * 1024, `Range request exceeded the chunk budget: ${maxRange}`)
+    assert(rangeBytesRead < pdfBytes.length / 2, 'Viewer must not load the entire PDF')
+    await close(session)
+    assert(closedRanges === 1, 'Range source must close with the viewer')
+    results.push(metrics('range-source-closed'))
+    session = undefined
+
     console.log('PDF TEST pending loads')
     for (let i = 0; i < 3; i++) {
       session = mount()
@@ -226,6 +257,8 @@ window.runPdfRegression = async () => {
       success: true,
       fixturePages: 500,
       fixtureBytes: createPdf().byteLength,
+      rangeFixtureBytes: pdfBytes.byteLength,
+      rangeBytesRead,
       workersCreated: counts.created,
       workersTerminated: counts.terminated,
       maxRetainedCanvases: Math.max(...results.map((sample) => sample.canvases)),

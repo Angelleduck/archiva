@@ -16,7 +16,7 @@ const devRendererUrl = is.dev && process.env['ELECTRON_RENDERER_URL']
 const rendererUrl = devRendererUrl || pathToFileURL(rendererFile).href
 const trustedPage = new URL(rendererUrl).href.split('#')[0]
 
-function createWindow(authService: AuthService): BrowserWindow {
+function createWindow(authService: AuthService, closeViews: () => void): BrowserWindow {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
     width: 900,
@@ -35,7 +35,13 @@ function createWindow(authService: AuthService): BrowserWindow {
   mainWindow.on('ready-to-show', () => {
     mainWindow.show()
   })
-  mainWindow.on('closed', () => authService.logout())
+  mainWindow.on('closed', () => {
+    authService.logout()
+    closeViews()
+  })
+  mainWindow.webContents.on('did-start-navigation', (details) => {
+    if (details.isMainFrame && !details.isSameDocument) closeViews()
+  })
 
   mainWindow.webContents.on('will-navigate', (event, url) => {
     if (url.split('#')[0] !== trustedPage) event.preventDefault()
@@ -97,7 +103,7 @@ app.whenReady().then(async () => {
 
   const authService = new AuthService()
   let trustedWindow: BrowserWindow
-  registerIpc({
+  const closeViews = registerIpc({
     documentService: new DocumentService(),
     folderService: new FolderService(),
     storeService: new StoreService(),
@@ -110,12 +116,13 @@ app.whenReady().then(async () => {
       event.senderFrame.url.split('#')[0] === trustedPage
   })
 
-  trustedWindow = createWindow(authService)
+  trustedWindow = createWindow(authService, closeViews)
 
   app.on('activate', function () {
     // On macOS it's common to re-create a window in the app when the
     // dock icon is clicked and there are no other windows open.
-    if (BrowserWindow.getAllWindows().length === 0) trustedWindow = createWindow(authService)
+    if (BrowserWindow.getAllWindows().length === 0)
+      trustedWindow = createWindow(authService, closeViews)
   })
 })
 

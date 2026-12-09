@@ -129,11 +129,11 @@ test('removes the new copy and preserves the old document if the database reject
   }
 })
 
-test('rejects invalid names and missing originals', () => {
+test('rejects paths outside the document folder and missing originals', () => {
   const f = fixture()
   try {
     const id = f.add('old.pdf', 'original')
-    for (const name of ['../outside.pdf', 'notes.txt', 'CON.pdf', 'invalid?.pdf']) {
+    for (const name of ['../outside.pdf', 'sub/other.pdf', '..\\outside.pdf', 'file:stream.pdf']) {
       assert.equal(f.service.editDocumentTitle(id, name).success, false)
     }
     fs.unlinkSync(path.join(f.folder, 'old.pdf'))
@@ -142,6 +142,17 @@ test('rejects invalid names and missing originals', () => {
       f.db.prepare('SELECT filename FROM documents WHERE id = ?').get(id).filename,
       'old.pdf'
     )
+  } finally {
+    f.close()
+  }
+})
+
+test('rename does not impose PDF filename rules on direct service calls', () => {
+  const f = fixture()
+  try {
+    const id = f.add('old.pdf', 'original')
+    assert.equal(f.service.editDocumentTitle(id, 'notes.txt').success, true)
+    assert.equal(fs.readFileSync(path.join(f.folder, 'notes.txt'), 'utf8'), 'original')
   } finally {
     f.close()
   }

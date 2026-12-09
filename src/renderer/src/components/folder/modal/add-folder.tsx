@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import toast from 'react-hot-toast'
+import { validateFolderName } from './folder-name'
 
 interface FolderModalProps {
   onCloseModal: () => void
@@ -13,17 +14,14 @@ export function FolderModal({ onCloseModal, onTrigger }: FolderModalProps): Reac
     if (saving) return
 
     const formData = new FormData(e.currentTarget)
-    const folderName = formData.get('name') as string
-    if (folderName.length < 2) {
-      toast.error('Nom trop court')
-      return
-    } else if (folderName.length > 100) {
-      toast.error('Nom Trop long')
+    const { name, error } = validateFolderName(formData.get('name') as string)
+    if (error) {
+      toast.error(error)
       return
     }
     setSaving(true)
     try {
-      const result = await window.api.folder.create(folderName.trim())
+      const result = await window.api.folder.create(name)
       if (!result.success) {
         toast.error('Impossible de créer le dossier.')
         return

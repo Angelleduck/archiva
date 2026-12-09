@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
-export function createPdf(pageCount = 500) {
+export function createPdf(pageCount = 500, unusedStreamBytes = 0) {
   // Every page has selectable text and an internal link to the next page.
   const pageId = (index) => 4 + index * 3
   const objects = [
@@ -16,6 +16,11 @@ export function createPdf(pageCount = 500) {
     objects.push(`<< /Length ${content.length} >>\nstream\n${content}endstream`)
     objects.push(
       `<< /Type /Annot /Subtype /Link /Rect [60 565 150 590] /Border [0 0 0] /Dest [${pageId(Math.min(index + 1, pageCount - 1))} 0 R /Fit] >>`
+    )
+  }
+  if (unusedStreamBytes) {
+    objects.push(
+      `<< /Length ${unusedStreamBytes} >>\nstream\n${'x'.repeat(unusedStreamBytes)}\nendstream`
     )
   }
   let pdf = '%PDF-1.4\n'

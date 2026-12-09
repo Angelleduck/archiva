@@ -27,7 +27,8 @@ type GetRecentType = GetAllType
 type DeleteType = { success: boolean; message?: string; warning?: string }
 type OpenDocumentType = { success: boolean; message?: string }
 type ViewDocumentType =
-  { success: true; data: Uint8Array; filename: string } | { success: false; message: string }
+  | { success: true; handle: string; filename: string; length: number }
+  | { success: false; message: string }
 type SelectFile = { success: true; data: SelectedFiles[] } | { success: false; message?: string }
 type GetStatsType = { success: true; data: StatsType } | { success: false; message?: string }
 type EditDocumentTitleType = { success: boolean; message?: string }

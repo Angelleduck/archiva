@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
 import type { Folder } from 'src/main/services/folder/folder.type'
+import { validateFolderName } from './folder-name'
 
 interface EditTitleModalProps {
   onCloseModal: () => void
@@ -18,10 +19,15 @@ export function EditTitleModal({
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault()
-    if (saving || !title.trim()) return
+    if (saving) return
+    const { name, error } = validateFolderName(title)
+    if (error) {
+      toast.error(error)
+      return
+    }
     setSaving(true)
     try {
-      if (await onEdit(folder, title.trim())) onCloseModal()
+      if (await onEdit(folder, name)) onCloseModal()
     } catch {
       toast.error('Impossible de renommer le dossier.')
     } finally {

@@ -109,7 +109,7 @@ class DocumentService {
         params.push(`%${text}%`)
       }
 
-      query += ` LIMIT 20 OFFSET ?`
+      query += ` ORDER BY id DESC LIMIT 20 OFFSET ?`
       params.push(offset)
 
       const stmt = this.dbService.db.prepare<(string | number)[], Document>(query)
@@ -301,17 +301,25 @@ class DocumentService {
     let copiedPath: string | undefined
     let caseOnlyRename: { from: string; to: string } | undefined
     try {
-      const filename = title.trim()
-      if (!validPdfName(filename)) {
-        return { success: false, message: 'Choisissez un nom de fichier PDF valide.' }
-      }
-
+      if (typeof title !== 'string') return { success: false, message: 'Chemin invalide.' }
+      const filename = title
       const document = this.dbService.db
         .prepare('SELECT filename, path FROM documents WHERE id = ?')
         .get(id) as { filename: string; path: string } | undefined
       if (!document) return { success: false, message: 'Document introuvable.' }
       const originalPath = document.path
-      const renamedPath = path.join(path.dirname(originalPath), filename)
+      const directory = path.dirname(originalPath)
+      const renamedPath = path.join(directory, filename)
+      // Keep the file operation inside its directory even if IPC is called
+      // without going through the rename form.
+      if (
+        path.dirname(renamedPath) !== directory ||
+        filename !== path.basename(filename) ||
+        filename !== path.win32.basename(filename) ||
+        filename.includes(':')
+      ) {
+        return { success: false, message: 'Le document doit rester dans son dossier.' }
+      }
       const isCaseOnlyRename =
         process.platform === 'win32' &&
         originalPath !== renamedPath &&

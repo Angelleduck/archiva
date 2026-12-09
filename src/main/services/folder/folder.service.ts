@@ -65,7 +65,7 @@ class FolderService {
         query += ` AND name like ?`
         params.push(`%${text}%`)
       }
-      query += ` LIMIT 16 OFFSET ?`
+      query += ` ORDER BY id DESC LIMIT 16 OFFSET ?`
       params.push(offset)
       const stmt = this.dbService.db.prepare<(number | string)[], Folder>(query)
       const rows = stmt.all(...params)
@@ -113,7 +113,7 @@ class FolderService {
       }
 
       query += `
-      ORDER BY created_at DESC
+      ORDER BY created_at DESC, id DESC
       LIMIT 11 OFFSET ?
       `
       params.push(offset)
@@ -178,7 +178,7 @@ class FolderService {
         params.push(`%${text}%`)
       }
 
-      query += ` LIMIT 20 OFFSET ?`
+      query += ` ORDER BY d.id DESC LIMIT 20 OFFSET ?`
       params.push(offset)
       const stmt = this.dbService.db.prepare<(number | string)[], FolderDocuments>(query)
       const rows = stmt.all(...params)

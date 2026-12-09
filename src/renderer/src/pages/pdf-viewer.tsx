@@ -25,25 +25,38 @@ function PDFViewerContent({ id, token }: { id?: string; token?: string }): React
       : window.api.document.view(Number(id))
     request
       .then((result) => {
-        if (!active) return
         if (!result.success) {
-          setMessage(result.message)
+          if (active) setMessage(result.message)
+          return
+        }
+        const close = (): Promise<void> => window.api.document.closeView(result.handle)
+        if (!active) {
+          void close().catch((error) => console.error('PDF cleanup failed', error))
           return
         }
         setFilename(result.filename)
-        viewer = createPdfViewer({
-          container: containerRef.current!,
-          data: result.data,
-          onLoad: (pages) => {
-            if (active) setTotal(pages)
-          },
-          onPageChange: (currentPage) => {
-            if (active) setPage(currentPage)
-          },
-          onError: (error) => {
-            if (active) setMessage(`Impossible d’afficher ce PDF : ${error.message}`)
-          }
-        })
+        try {
+          viewer = createPdfViewer({
+            container: containerRef.current!,
+            range: {
+              length: result.length,
+              readRange: (begin, end) => window.api.document.readRange(result.handle, begin, end),
+              close
+            },
+            onLoad: (pages) => {
+              if (active) setTotal(pages)
+            },
+            onPageChange: (currentPage) => {
+              if (active) setPage(currentPage)
+            },
+            onError: (error) => {
+              if (active) setMessage(`Impossible d’afficher ce PDF : ${error.message}`)
+            }
+          })
+        } catch (error) {
+          void close().catch((reason) => console.error('PDF cleanup failed', reason))
+          throw error
+        }
         viewerRef.current = viewer
         return viewer.ready
       })

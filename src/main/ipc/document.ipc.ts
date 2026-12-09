@@ -17,17 +17,66 @@ import type {
   ViewDocumentType
 } from '../services/document/document.type'
 
+const MAX_RANGE_BYTES = 512 * 1024
+const MAX_OPEN_VIEWS = 8
+const MAX_CONCURRENT_READS = 16
+
+type PdfView = { filePath: string; length: number; modified: number; inode: number }
+
 export function registerDocumentIpc(
   documentService: DocumentService,
-  handle: typeof ipcMain.handle
-): void {
+  handle: typeof ipcMain.handle,
+  localHandle: typeof ipcMain.handle
+): () => void {
   let selectedPreviews = new Map<string, string>()
+  const views = new Map<string, PdfView>()
+  let generation = 0
+  let activeReads = 0
+  const closeViews = (): void => {
+    generation++
+    views.clear()
+    selectedPreviews.clear()
+  }
+
+  const openPdf = async (filePath: string, filename: string): Promise<ViewDocumentType> => {
+    if (!filename.toLowerCase().endsWith('.pdf')) {
+      return { success: false, message: 'Ce document n’est pas un PDF.' }
+    }
+    const openedInGeneration = generation
+    try {
+      const stat = await fs.promises.stat(filePath)
+      if (!stat.isFile() || !Number.isSafeInteger(stat.size) || stat.size === 0) {
+        return { success: false, message: 'Fichier PDF introuvable ou illisible.' }
+      }
+      if (openedInGeneration !== generation) {
+        return { success: false, message: 'La session de lecture a été fermée.' }
+      }
+      if (views.size >= MAX_OPEN_VIEWS) {
+        return {
+          success: false,
+          message: 'Trop de documents ouverts. Fermez un aperçu et réessayez.'
+        }
+      }
+      const viewHandle = randomUUID()
+      views.set(viewHandle, {
+        filePath,
+        length: stat.size,
+        modified: stat.mtimeMs,
+        inode: stat.ino
+      })
+      return { success: true, filename, length: stat.size, handle: viewHandle }
+    } catch {
+      return { success: false, message: 'Fichier PDF introuvable ou illisible.' }
+    }
+  }
+
   handle('document:select-files', async (): Promise<SelectFile> => {
+    const selectionGeneration = generation
     const { canceled, filePaths } = await dialog.showOpenDialog({
       properties: ['openFile', 'multiSelections'],
       filters: [{ name: 'Documents', extensions: ['pdf'] }]
     })
-    if (canceled) {
+    if (canceled || selectionGeneration !== generation) {
       return { success: false }
     }
 
@@ -84,7 +133,7 @@ export function registerDocumentIpc(
   handle('document:view', async (_event, id: number): Promise<ViewDocumentType> => {
     const document = documentService.getById(id)
     if (!document) return { success: false, message: 'Document introuvable.' }
-    return readPdf(document.path, document.filename)
+    return openPdf(document.path, document.filename)
   })
 
   handle('document:preview', async (_event, token: string): Promise<ViewDocumentType> => {
@@ -92,7 +141,61 @@ export function registerDocumentIpc(
     if (!filePath) {
       return { success: false, message: 'Sélection expirée. Sélectionnez de nouveau le PDF.' }
     }
-    return readPdf(filePath, path.basename(filePath))
+    return openPdf(filePath, path.basename(filePath))
+  })
+
+  handle('document:read-range', async (_event, viewHandle: string, begin: number, end: number) => {
+    const view = typeof viewHandle === 'string' ? views.get(viewHandle) : undefined
+    if (
+      !view ||
+      !Number.isSafeInteger(begin) ||
+      !Number.isSafeInteger(end) ||
+      begin < 0 ||
+      end <= begin ||
+      end > view.length ||
+      end - begin > MAX_RANGE_BYTES ||
+      activeReads >= MAX_CONCURRENT_READS
+    ) {
+      throw new Error('Plage de lecture PDF invalide.')
+    }
+    activeReads++
+    try {
+      const file = await fs.promises.open(view.filePath, 'r')
+      let data: Buffer
+      try {
+        const before = await file.stat()
+        if (
+          !before.isFile() ||
+          before.size !== view.length ||
+          before.mtimeMs !== view.modified ||
+          before.ino !== view.inode
+        ) {
+          throw new Error('Le fichier PDF a changé. Ouvrez-le de nouveau.')
+        }
+        data = Buffer.allocUnsafe(end - begin)
+        const { bytesRead } = await file.read(data, 0, data.length, begin)
+        const after = await file.stat()
+        if (
+          bytesRead !== data.length ||
+          after.size !== view.length ||
+          after.mtimeMs !== view.modified ||
+          after.ino !== view.inode
+        ) {
+          throw new Error('Le fichier PDF a changé ou la session de lecture a été fermée.')
+        }
+      } finally {
+        await file.close()
+      }
+      if (views.get(viewHandle) !== view) throw new Error('La session de lecture a été fermée.')
+      return data
+    } finally {
+      activeReads--
+    }
+  })
+
+  // Closing a view is safe after logout: it only revokes an opaque handle.
+  localHandle('document:close-view', (_event, viewHandle: string): void => {
+    if (typeof viewHandle === 'string') views.delete(viewHandle)
   })
 
   handle('document:get-all', (_event, offset: number, text: string): GetAllType => {
@@ -122,16 +225,5 @@ export function registerDocumentIpc(
   handle('document:count-all', (_event, text: string) => {
     return documentService.getAllDocumentCount(text)
   })
-}
-
-async function readPdf(filePath: string, filename: string): Promise<ViewDocumentType> {
-  try {
-    if (!filename.toLowerCase().endsWith('.pdf')) {
-      return { success: false, message: 'Ce document n’est pas un PDF.' }
-    }
-    const data = await fs.promises.readFile(filePath)
-    return { success: true, filename, data }
-  } catch {
-    return { success: false, message: 'Fichier PDF introuvable ou illisible.' }
-  }
+  return closeViews
 }

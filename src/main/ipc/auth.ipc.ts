@@ -1,7 +1,11 @@
 import type { ipcMain } from 'electron'
 import type { AuthService } from '../services/auth/auth.service'
 
-export function registerAuthIpc(authService: AuthService, handle: typeof ipcMain.handle): void {
+export function registerAuthIpc(
+  authService: AuthService,
+  handle: typeof ipcMain.handle,
+  closeViews: () => void
+): void {
   handle('auth:status', () => authService.status())
   handle('auth:register', (_event, username: string, password: string) =>
     authService.register(username, password)
@@ -11,6 +15,7 @@ export function registerAuthIpc(authService: AuthService, handle: typeof ipcMain
   )
   handle('auth:logout', () => {
     authService.logout()
+    closeViews()
     return authService.status()
   })
 }

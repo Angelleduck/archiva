@@ -118,7 +118,11 @@ test('data IPC handlers reject calls when locked, including after logout', () =>
       registerAuthIpc: (_service, handle) => handle('auth:status', () => ({ registered: true }))
     },
     './ipc/document.ipc': {
-      registerDocumentIpc: (_service, handle) => handle('document:get-all', () => 'documents')
+      registerDocumentIpc: (_service, handle, localHandle) => {
+        handle('document:get-all', () => 'documents')
+        localHandle('document:close-view', () => 'closed')
+        return () => {}
+      }
     },
     './ipc/folder.ipc': {
       registerFolderIpc: (_service, handle) => handle('folder:get', () => 'folder')
@@ -141,4 +145,6 @@ test('data IPC handlers reject calls when locked, including after logout', () =>
   assert.equal(handlers.get('document:get-all')({ trusted: true }), 'documents')
   authenticated = false
   assert.throws(() => handlers.get('document:get-all')({ trusted: true }), /AUTH_REQUIRED/)
+  assert.equal(handlers.get('document:close-view')({ trusted: true }), 'closed')
+  assert.throws(() => handlers.get('document:close-view')({ trusted: false }), /UNTRUSTED_SENDER/)
 })

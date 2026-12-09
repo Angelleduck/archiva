@@ -26,6 +26,9 @@ const api = {
     open: (id: number) => ipcRenderer.invoke('document:open', id),
     view: (id: number) => ipcRenderer.invoke('document:view', id),
     preview: (token: string) => ipcRenderer.invoke('document:preview', token),
+    readRange: (handle: string, begin: number, end: number) =>
+      ipcRenderer.invoke('document:read-range', handle, begin, end),
+    closeView: (handle: string) => ipcRenderer.invoke('document:close-view', handle),
     delete: (data: Document[] | Document) => ipcRenderer.invoke('document:delete-file', data),
     stats: () => ipcRenderer.invoke('document:get-stats'),
     editDocumentTitle: (id: number, title: string) =>
