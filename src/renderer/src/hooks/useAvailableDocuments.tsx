@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { Document } from 'src/main/services/document/document.type'
+import toast from 'react-hot-toast'
 
 interface useAvailableDocumentsType {
   documentsNotInFolder: Document[]
@@ -22,22 +23,34 @@ export function useAvailableDocuments(
   const [trigger, setTrigger] = useState(0)
 
   useEffect(() => {
+    let active = true
     async function getAlldocument(): Promise<void> {
-      const [result, allPages] = await Promise.all([
-        window.api.folder.getDocumentsNotInFolder(folderId, page, searchTerm),
-        window.api.folder.countDocumentNotInFolder(folderId, searchTerm)
-      ])
-
-      if (result.success) {
-        setDocumentsNotInFolder(result.data)
+      try {
+        const [result, allPages] = await Promise.all([
+          window.api.folder.getDocumentsNotInFolder(folderId, page, searchTerm),
+          window.api.folder.countDocumentNotInFolder(folderId, searchTerm)
+        ])
+        if (!active) return
+        if (!result.success || !allPages.success) throw new Error('Chargement impossible')
+        const pages = Math.ceil(allPages.data / 20)
+        if (page > Math.max(1, pages)) setPage(Math.max(1, pages))
+        else setDocumentsNotInFolder(result.data)
+        setTotalPages(pages)
+      } catch {
+        if (active) {
+          setDocumentsNotInFolder([])
+          setTotalPages(0)
+          toast.error('Impossible de charger les documents disponibles.')
+        }
+      } finally {
+        if (active) setIsLoading(false)
       }
-      if (allPages.success) {
-        setTotalPages(Math.ceil(allPages.data / 20))
-      }
-      setIsLoading(false)
     }
-    getAlldocument()
-  }, [folderId, page, trigger])
+    void getAlldocument()
+    return () => {
+      active = false
+    }
+  }, [folderId, page, trigger, searchTerm])
 
   const handlePageUpdate = (selectedPage: number): void => {
     setPage(selectedPage)

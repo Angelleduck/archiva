@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -34,6 +35,7 @@ test('PDF preview reads only documents found by ID or selected by the dialog', a
   fs.writeFileSync(file, '%PDF-1.7\n')
   const handlers = new Map()
   const opened = []
+  const attempts = []
   const register = loadIpc({
     ipcMain: {},
     dialog: { showOpenDialog: async () => ({ canceled: false, filePaths: [file] }) },
@@ -45,7 +47,13 @@ test('PDF preview reads only documents found by ID or selected by the dialog', a
     }
   })
   register(
-    { getById: (id) => (id === 12 ? { filename: 'example.pdf', path: file } : undefined) },
+    {
+      getById: (id) => (id === 12 ? { filename: 'example.pdf', path: file } : undefined),
+      addFile: async (args) => {
+        attempts.push(args)
+        return { success: true }
+      }
+    },
     (channel, handler) => handlers.set(channel, handler)
   )
   const byId = await handlers.get('document:view')({}, 12)
@@ -54,6 +62,17 @@ test('PDF preview reads only documents found by ID or selected by the dialog', a
   assert.equal((await handlers.get('document:view')({}, 13)).success, false)
   assert.equal((await handlers.get('document:preview')({}, file)).success, false)
   const selected = await handlers.get('document:select-files')()
+  // The main process, not renderer-provided paths/names, determines the source.
+  // This test's service is a stub: only the arguments reaching it matter.
+  const imported = await handlers.get('document:import')({}, [
+    { previewToken: selected.data[0].previewToken, filename: '../outside.pdf', path: '/private' }
+  ])
+  assert.deepEqual(imported.filesNotImported, [])
+  assert.deepEqual(attempts, [{ filename: 'example.pdf', originalPath: file }])
+  assert.deepEqual(
+    (await handlers.get('document:import')({}, [{ previewToken: '/private' }])).filesNotImported,
+    ['Sélection expirée ou invalide']
+  )
   assert.equal(
     (await handlers.get('document:preview')({}, selected.data[0].previewToken)).success,
     true

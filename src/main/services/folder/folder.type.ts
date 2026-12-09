@@ -13,8 +13,9 @@ type GetFolderType =
   { success: true; data: Folder | undefined } | { success: false; message?: string }
 
 type GetFolderDocumentsType =
+  { success: true; data: FolderDocuments[]; total: number } | { success: false; message?: string }
+type GetDocumentsNotInFolderType =
   { success: true; data: FolderDocuments[] } | { success: false; message?: string }
-type GetDocumentsNotInFolderType = GetFolderDocumentsType
 
 type DeleteFolderType = { success: boolean; message?: string }
 

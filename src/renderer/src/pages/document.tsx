@@ -27,21 +27,36 @@ export default function Document(): React.JSX.Element | null {
   const [value] = useDebounce(text, 400)
 
   useEffect(() => {
+    let active = true
     async function getAlldocument(): Promise<void> {
-      const [allDocument, allPages] = await Promise.all([
-        window.api.document.getAll(page, value),
-        window.api.document.getDocumentCount(value)
-      ])
-      if (allDocument.success) {
-        setDocuments(allDocument.data)
+      try {
+        const [allDocument, allPages] = await Promise.all([
+          window.api.document.getAll(page, value),
+          window.api.document.getDocumentCount(value)
+        ])
+        if (!active) return
+        if (!allDocument.success || !allPages.success) throw new Error('Chargement impossible')
+        const pages = Math.ceil(allPages.data / 20)
+        if (page > Math.max(1, pages)) {
+          setPage(Math.max(1, pages))
+        } else {
+          setDocuments(allDocument.data)
+        }
+        setTotalPages(pages)
+      } catch {
+        if (active) {
+          setDocuments([])
+          setTotalPages(0)
+          toast.error('Impossible de charger les documents.')
+        }
+      } finally {
+        if (active) setIsLoading(false)
       }
-
-      if (allPages.success) {
-        setTotalPages(Math.ceil(allPages.data / 20))
-      }
-      setIsLoading(false)
     }
-    getAlldocument()
+    void getAlldocument()
+    return () => {
+      active = false
+    }
   }, [trigger, page, value])
 
   // const handleDeleteFile = async (id: number): Promise<void> => {
@@ -153,7 +168,10 @@ export default function Document(): React.JSX.Element | null {
         >
           <Glass className="w-5 h-5 text-gray-400" />
           <input
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value)
+              setPage(1)
+            }}
             type="text"
             placeholder="Rechercher par nom"
             className="w-full py-3"
@@ -162,6 +180,7 @@ export default function Document(): React.JSX.Element | null {
 
         <div className="container mx-auto py-3">
           <DataTable
+            key={`${page}:${value}`}
             columns={getColumns({ onRename: setDocumentToRename, onDelete: setDocumentToDelete })}
             data={documents}
             onTrigger={handleTrigger}

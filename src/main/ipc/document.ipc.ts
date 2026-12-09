@@ -11,7 +11,7 @@ import type {
   GetRecentType,
   GetStatsType,
   ImportDocumentType,
-  ImportFileType,
+  SelectedFiles,
   OpenDocumentType,
   SelectFile,
   ViewDocumentType
@@ -40,17 +40,29 @@ export function registerDocumentIpc(
     return { success: true, data: documents }
   })
 
-  handle('document:import', (_event, documents: ImportFileType[]): ImportDocumentType => {
-    const filesNotImported: string[] = []
-    for (const document of documents) {
-      const result = documentService.addFile({
-        filename: document.filename,
-        originalPath: document.path
-      })
-      if (!result.success) filesNotImported.push(result.fileNotImported || document.filename)
+  handle(
+    'document:import',
+    async (_event, documents: SelectedFiles[]): Promise<ImportDocumentType> => {
+      const filesNotImported: string[] = []
+      if (!Array.isArray(documents) || documents.length > 100) {
+        return { filesNotImported: ['Sélection invalide'] }
+      }
+      const seen = new Set<string>()
+      for (const document of documents) {
+        const token = document?.previewToken
+        const filePath = typeof token === 'string' ? selectedPreviews.get(token) : undefined
+        if (!filePath || seen.has(token)) {
+          filesNotImported.push('Sélection expirée ou invalide')
+          continue
+        }
+        seen.add(token)
+        const filename = path.basename(filePath)
+        const result = await documentService.addFile({ filename, originalPath: filePath })
+        if (!result.success) filesNotImported.push(result.fileNotImported || filename)
+      }
+      return { filesNotImported }
     }
-    return { filesNotImported }
-  })
+  )
 
   handle('document:open', async (_event, id: number): Promise<OpenDocumentType> => {
     try {

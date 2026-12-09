@@ -6,14 +6,25 @@ export default function Settings(): React.JSX.Element {
   const [moving, setMoving] = useState(false)
 
   useEffect(() => {
+    let active = true
     async function fetchData(): Promise<void> {
-      const res = await window.api.store.get()
-      if (res.success) {
-        setPath(res.data)
-        if (res.warning) toast.error(res.warning, { duration: 8000 })
+      try {
+        const res = await window.api.store.get()
+        if (!active) return
+        if (res.success) {
+          setPath(res.data)
+          if (res.warning) toast.error(res.warning, { duration: 8000 })
+        } else {
+          toast.error("Impossible de charger l'emplacement des documents.")
+        }
+      } catch {
+        if (active) toast.error("Impossible de charger l'emplacement des documents.")
       }
     }
-    fetchData()
+    void fetchData()
+    return () => {
+      active = false
+    }
   }, [])
 
   const handleUpdateLocation = async (): Promise<void> => {

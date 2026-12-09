@@ -4,6 +4,7 @@ import { getColumns } from '@renderer/components/document/columns'
 import { useEffect, useState } from 'react'
 import { formatSize } from '@renderer/helper/utils'
 import type { Document as DocumentType } from 'src/main/services/document/document.type'
+import toast from 'react-hot-toast'
 
 export default function Home(): React.JSX.Element | null {
   const [stats, setStats] = useState({
@@ -17,29 +18,44 @@ export default function Home(): React.JSX.Element | null {
   const [trigger, setTrigger] = useState(0)
 
   useEffect(() => {
+    let active = true
     async function getAlldocument(): Promise<void> {
-      const result = await window.api.document.getRecent()
-      if (result.success === true) {
-        setDocuments(result.data)
+      try {
+        const result = await window.api.document.getRecent()
+        if (active && result.success) setDocuments(result.data)
+        else if (active) toast.error('Impossible de charger les documents récents.')
+      } catch {
+        if (active) toast.error('Impossible de charger les documents récents.')
+      } finally {
+        if (active) setIsLoading(false)
       }
-      setIsLoading(false)
     }
-    getAlldocument()
+    void getAlldocument()
+    return () => {
+      active = false
+    }
   }, [trigger])
 
   useEffect(() => {
+    let active = true
     async function getStats(): Promise<void> {
-      const res = await window.api.document.stats()
-
-      if (res.success) {
+      try {
+        const res = await window.api.document.stats()
+        if (!active) return
+        if (!res.success) throw new Error('Statistiques indisponibles')
         setStats({
           totalDocuments: res.data.total_file,
           totalFolders: res.data.total_folder,
           storageUsed: res.data.total_size
         })
+      } catch {
+        if (active) toast.error('Impossible de charger les statistiques.')
       }
     }
-    getStats()
+    void getStats()
+    return () => {
+      active = false
+    }
   }, [])
 
   const handleTrigger = (): void => {

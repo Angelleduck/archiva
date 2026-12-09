@@ -7,6 +7,7 @@ import { EditTitleModal } from './modal/edit-title'
 import { FolderCard } from '../subfolder/folder-card'
 import { useNavigate } from 'react-router-dom'
 import { Paginate } from '../paginate'
+import toast from 'react-hot-toast'
 
 interface SubfoldersProps {
   subfolders: FolderType[]
@@ -42,31 +43,34 @@ export function Subfolders({
     }
   }
 
-  const handleEdit = async (folder: Folder | null, title: string): Promise<void> => {
-    if (!folder) return
-    const result = await window.api.folder.editFolderTitle(folder, title)
-    if (result.success) {
+  const handleEdit = async (folder: Folder | null, title: string): Promise<boolean> => {
+    if (!folder) return false
+    try {
+      const result = await window.api.folder.editFolderTitle(folder, title)
+      if (!result.success) throw new Error('Modification refusée')
       setSubfolders((prev) =>
         prev.map((currFolder) =>
           currFolder.id === folder.id ? { ...currFolder, name: title } : currFolder
         )
       )
+      return true
+    } catch {
+      toast.error('Impossible de renommer le dossier.')
+      return false
     }
-
-    handleCloseEditTitleModal()
   }
 
   const handleDeleteFolder = async (folder: Folder | null): Promise<void> => {
     if (!folder) return
-    await window.api.folder.delete(folder)
-
-    if (subfolders.length === 1 && page > 1) {
-      setPage((page) => page - 1)
-    } else {
-      refetch()
+    try {
+      const result = await window.api.folder.delete(folder)
+      if (!result.success) throw new Error('Suppression refusée')
+      if (subfolders.length === 1 && page > 1) setPage((page) => page - 1)
+      else refetch()
+      handleCloseDeleteModal()
+    } catch {
+      toast.error('Impossible de supprimer le dossier.')
     }
-
-    handleCloseDeleteModal()
   }
   const handleCloseEditTitleModal = (): void => {
     setShowEditTitleModal(false)

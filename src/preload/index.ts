@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Document, ImportFileType } from '../main/services/document/document.type'
+import type { Document, SelectedFiles } from '../main/services/document/document.type'
 import type { Folder } from '../main/services/folder/folder.type'
 import type { AppApi } from './api.type'
 
@@ -16,7 +16,11 @@ const api = {
   //=========================== Documents ============================//
   document: {
     selectFile: () => ipcRenderer.invoke('document:select-files'),
-    importFile: (documents: ImportFileType[]) => ipcRenderer.invoke('document:import', documents),
+    importFile: (documents: SelectedFiles[]) =>
+      ipcRenderer.invoke(
+        'document:import',
+        documents.map(({ previewToken }) => ({ previewToken }))
+      ),
     getAll: (page: number, text: string) => ipcRenderer.invoke('document:get-all', page, text),
     getRecent: () => ipcRenderer.invoke('document:get-recentFiles'),
     open: (id: number) => ipcRenderer.invoke('document:open', id),
@@ -36,7 +40,8 @@ const api = {
     get: (id: string) => ipcRenderer.invoke('folder:get', id),
     getSubfolders: (id: string, page: number, text: string) =>
       ipcRenderer.invoke('folder:getSubfolders', id, page, text),
-    getDocuments: (id: string) => ipcRenderer.invoke('folder:get-document', id),
+    getDocuments: (id: string, page: number, text: string) =>
+      ipcRenderer.invoke('folder:get-document', id, page, text),
     editFolderTitle: (folder: Folder, title: string) =>
       ipcRenderer.invoke('folder:edit-title', folder, title),
     create: (name: string) => ipcRenderer.invoke('folder:create', name),

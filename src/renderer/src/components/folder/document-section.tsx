@@ -3,11 +3,16 @@ import { File, Plus, X } from 'lucide-react'
 
 import type { FolderDocuments as FolderDocumentsType } from 'src/main/services/folder/folder.type'
 import { Glass } from '../svg/glass'
-import { useDoucmentSearch } from '@renderer/hooks/useDocumentSearch'
+import { Paginate } from '../paginate'
 import { useNavigate } from 'react-router-dom'
 
 interface DocumentSectionProps {
   folderDocuments: FolderDocumentsType[]
+  documentCount: number
+  page: number
+  totalPages: number
+  onPageUpdate: (page: number) => void
+  onSearch: (search: string) => void
   handleRemoveDocument: (folderId: number, documentId: number) => Promise<void>
   folderId: number
   onOpenDocumentModal: () => void
@@ -15,11 +20,15 @@ interface DocumentSectionProps {
 
 export function DocumentSection({
   folderDocuments,
+  documentCount,
+  page,
+  totalPages,
+  onPageUpdate,
+  onSearch,
   handleRemoveDocument,
   folderId,
   onOpenDocumentModal
 }: DocumentSectionProps): React.JSX.Element {
-  const { filteredDocuments, setText } = useDoucmentSearch(folderDocuments)
   const navigate = useNavigate()
 
   return (
@@ -28,7 +37,7 @@ export function DocumentSection({
       transition-all duration-200 relative"
     >
       <div className="flex justify-between items-center mb-4">
-        <h3 className="">Documents({folderDocuments.length})</h3>
+        <h3 className="">Documents({documentCount})</h3>
         <button
           type="button"
           onClick={onOpenDocumentModal}
@@ -46,7 +55,7 @@ export function DocumentSection({
       >
         <Glass className="w-5 h-5 text-gray-400" />
         <input
-          onChange={(e) => setText(e.target.value)}
+          onChange={(e) => onSearch(e.target.value)}
           type="text"
           placeholder="Rechercher par nom"
           className="w-full py-3"
@@ -54,7 +63,7 @@ export function DocumentSection({
       </div>
 
       <div className="space-y-4 max-h-128 overflow-y-auto pr-2.5">
-        {filteredDocuments.map((doc) => (
+        {folderDocuments.map((doc) => (
           <div
             key={doc.id}
             onClick={() => {
@@ -88,6 +97,7 @@ export function DocumentSection({
           </div>
         ))}
       </div>
+      <Paginate page={page} totalPages={totalPages} onPageUpdate={onPageUpdate} />
     </div>
   )
 }

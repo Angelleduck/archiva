@@ -19,42 +19,62 @@ export default function Import(): React.JSX.Element {
   const [trigger, setTrigger] = useState(0)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [documentObject, setDocumentObject] = useState<DocumentType>()
+  const [importing, setImporting] = useState(false)
+  const [importProgress, setImportProgress] = useState({ done: 0, total: 0 })
 
   useEffect(() => {
+    let active = true
     async function getDocument(): Promise<void> {
-      const result = await window.api.document.getRecent()
-      if (result.success === true) {
-        setFiles(result.data)
+      try {
+        const result = await window.api.document.getRecent()
+        if (active && result.success) setFiles(result.data)
+        else if (active) toast.error('Impossible de charger les documents récents.')
+      } catch {
+        if (active) toast.error('Impossible de charger les documents récents.')
       }
     }
-    getDocument()
+    void getDocument()
+    return () => {
+      active = false
+    }
   }, [trigger])
 
   async function handleSelectFile(): Promise<void> {
-    const result = await window.api.document.selectFile()
-
-    if (result.success === true) {
-      setDocuments(result.data)
+    try {
+      const result = await window.api.document.selectFile()
+      if (result.success) setDocuments(result.data)
+    } catch {
+      toast.error('Impossible de sélectionner les fichiers.')
     }
   }
 
   async function handleImport(): Promise<void> {
-    if (documents.length === 0) {
+    if (documents.length === 0 || importing) {
       return
     }
-
-    const { filesNotImported } = await window.api.document.importFile(documents)
-
-    if (filesNotImported.length > 0) {
-      for (const doc of filesNotImported) {
-        toast.error(`impossible d'importé ${doc}`)
+    setImporting(true)
+    setImportProgress({ done: 0, total: documents.length })
+    const failedTokens = new Set<string>()
+    try {
+      for (const [index, document] of documents.entries()) {
+        try {
+          const { filesNotImported } = await window.api.document.importFile([document])
+          if (filesNotImported.length) {
+            failedTokens.add(document.previewToken)
+            toast.error(`Impossible d'importer ${document.filename}`)
+          }
+        } catch {
+          failedTokens.add(document.previewToken)
+          toast.error(`Impossible d'importer ${document.filename}`)
+        }
+        setImportProgress({ done: index + 1, total: documents.length })
       }
-    } else {
-      toast.success('documents importés')
+      if (failedTokens.size === 0) toast.success('Documents importés')
+      setDocuments((previous) => previous.filter((doc) => failedTokens.has(doc.previewToken)))
+      setTrigger((prev) => prev + 1)
+    } finally {
+      setImporting(false)
     }
-
-    setDocuments([])
-    setTrigger((prev) => prev + 1)
   }
 
   const handleRemoveSelectedDocument = (idx: number): void => {
@@ -105,6 +125,7 @@ export default function Import(): React.JSX.Element {
               className="flex py-4 w-full justify-center items-center border-2 border-blue-300
               rounded-lg font-semibold text-blue-300 gap-2 cursor-pointer"
               onClick={handleSelectFile}
+              disabled={importing}
             >
               <Download size={24} />
               Sélectionner des fichiers
@@ -139,8 +160,11 @@ export default function Import(): React.JSX.Element {
               className={`w-full text-white bg-blue-400 hover:bg-blue-500 py-3 rounded-lg
             ${documents.length === 0 ? 'cursor-not-allowed' : 'cursor-pointer'}`}
               onClick={handleImport}
+              disabled={importing || documents.length === 0}
             >
-              Importer les documents
+              {importing
+                ? `Importation… ${importProgress.done}/${importProgress.total}`
+                : 'Importer les documents'}
             </button>
           </div>
         </div>

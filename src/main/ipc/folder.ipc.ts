@@ -42,9 +42,12 @@ export function registerFolderIpc(
       return folderService.getSubfolders(id, page, text)
     }
   )
-  handle('folder:get-document', async (_event, id: string): Promise<GetFolderDocumentsType> => {
-    return folderService.getFolderDocuments(id)
-  })
+  handle(
+    'folder:get-document',
+    async (_event, id: string, page: number, text: string): Promise<GetFolderDocumentsType> => {
+      return folderService.getFolderDocuments(id, page, text)
+    }
+  )
   handle('folder:delete', async (_event, data: Folder): Promise<DeleteFolderType> => {
     return folderService.deleteFolder(data)
   })

@@ -8,7 +8,7 @@ import type {
   GetRecentType,
   GetStatsType,
   ImportDocumentType,
-  ImportFileType,
+  SelectedFiles,
   OpenDocumentType,
   SelectFile,
   ViewDocumentType
@@ -38,7 +38,7 @@ export type AppApi = {
   }
   document: {
     selectFile: () => Promise<SelectFile>
-    importFile: (documents: ImportFileType[]) => Promise<ImportDocumentType>
+    importFile: (documents: SelectedFiles[]) => Promise<ImportDocumentType>
     getAll: (page: number, text: string) => Promise<GetAllType>
     getRecent: () => Promise<GetRecentType>
     open: (id: number) => Promise<OpenDocumentType>
@@ -54,7 +54,7 @@ export type AppApi = {
     get: (id: string) => Promise<GetFolderType>
     getSubfolders: (id: string, page: number, text: string) => Promise<GetFoldersType>
     editFolderTitle: (folder: Folder, title: string) => Promise<EditFolderTitleType>
-    getDocuments: (id: string) => Promise<GetFolderDocumentsType>
+    getDocuments: (id: string, page: number, text: string) => Promise<GetFolderDocumentsType>
     create: (name: string) => Promise<CreateFolderType>
     createSubfolder: (parentId: number, name: string) => Promise<CreateSubfolderType>
     delete: (folder: Folder) => Promise<DeleteFolderType>

@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { randomUUID } from 'node:crypto'
+import { createHash, randomUUID } from 'node:crypto'
 import DatabaseService from '../../db/database'
 import type {
   AddFileProps,
@@ -24,6 +24,28 @@ function pathExists(file: string): boolean {
   }
 }
 
+async function checksum(file: string): Promise<string> {
+  const hash = createHash('sha256')
+  for await (const chunk of fs.createReadStream(file)) hash.update(chunk)
+  return hash.digest('hex')
+}
+
+function validPdfName(filename: unknown): filename is string {
+  return (
+    typeof filename === 'string' &&
+    !!filename &&
+    filename !== '.' &&
+    filename !== '..' &&
+    filename === path.basename(filename) &&
+    !/[<>:"/\\|?*]/.test(filename) &&
+    [...filename].every((character) => character.charCodeAt(0) >= 32) &&
+    !/[. ]$/.test(filename) &&
+    filename.toLowerCase().endsWith('.pdf') &&
+    !/^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i.test(filename) &&
+    Buffer.byteLength(filename) <= 255
+  )
+}
+
 class DocumentService {
   private dbService: DatabaseService
 
@@ -32,30 +54,44 @@ class DocumentService {
     for (const warning of this.recoverPendingDeletes()) console.error(warning)
   }
 
-  addFile(data: AddFileProps): AddFileType {
+  async addFile(data: AddFileProps): Promise<AddFileType> {
     if (!this.dbService.beginMutation()) return { success: false }
+    let stagedPath: string | undefined
+    let storedPath: string | undefined
+    let ownsDestination = false
     try {
       const { filename, originalPath } = data
-
-      if (!fs.existsSync(originalPath)) {
-        const truncatedName = filename.length > 10 ? filename.slice(0, 10) + '…' : filename
-        return { success: false, fileNotImported: truncatedName }
+      if (!validPdfName(filename) || typeof originalPath !== 'string') {
+        return { success: false, fileNotImported: 'Nom de fichier invalide' }
       }
+      const source = await fs.promises.stat(originalPath)
+      if (!source.isFile()) return { success: false, fileNotImported: filename }
+      storedPath = path.join(this.dbService.documentsDir, filename)
+      stagedPath = path.join(this.dbService.documentsDir, `.archiva-import-${randomUUID()}`)
 
-      const { size: fileSize } = fs.statSync(originalPath)
-      const storedPath = path.join(this.dbService.documentsDir, filename)
-
-      const stmt = this.dbService.db.prepare(
-        'INSERT INTO documents (filename, path, size) VALUES (?, ?, ?)'
-      )
-      stmt.run(filename, storedPath, fileSize)
-
-      fs.copyFileSync(originalPath, storedPath)
-
+      // Stage without blocking the main process; the destination is never replaced.
+      await fs.promises.copyFile(originalPath, stagedPath, fs.constants.COPYFILE_EXCL)
+      const sourceHash = await checksum(originalPath)
+      if (sourceHash !== (await checksum(stagedPath))) {
+        return { success: false, fileNotImported: filename }
+      }
+      await fs.promises.copyFile(stagedPath, storedPath, fs.constants.COPYFILE_EXCL)
+      ownsDestination = true
+      if (sourceHash !== (await checksum(storedPath))) {
+        return { success: false, fileNotImported: filename }
+      }
+      this.dbService.db
+        .prepare('INSERT INTO documents (filename, path, size) VALUES (?, ?, ?)')
+        .run(filename, storedPath, source.size)
+      ownsDestination = false
       return { success: true }
     } catch {
-      return { success: false }
+      return { success: false, fileNotImported: data.filename }
     } finally {
+      if (ownsDestination && storedPath) {
+        await fs.promises.unlink(storedPath).catch(() => {})
+      }
+      if (stagedPath) await fs.promises.unlink(stagedPath).catch(() => {})
       this.dbService.endMutation()
     }
   }
@@ -266,18 +302,7 @@ class DocumentService {
     let caseOnlyRename: { from: string; to: string } | undefined
     try {
       const filename = title.trim()
-      if (
-        !filename ||
-        filename === '.' ||
-        filename === '..' ||
-        filename !== path.basename(filename) ||
-        /[<>:"/\\|?*]/.test(filename) ||
-        [...filename].some((character) => character.charCodeAt(0) < 32) ||
-        /[. ]$/.test(filename) ||
-        !filename.toLowerCase().endsWith('.pdf') ||
-        /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i.test(filename) ||
-        Buffer.byteLength(filename) > 255
-      ) {
+      if (!validPdfName(filename)) {
         return { success: false, message: 'Choisissez un nom de fichier PDF valide.' }
       }
 

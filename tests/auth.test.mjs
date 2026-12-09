@@ -90,6 +90,20 @@ test('rate limits repeated failed logins', async () => {
   }
 })
 
+test('logout invalidates an in-flight login', async () => {
+  const { db, auth } = fixture()
+  try {
+    await auth.register('owner', 'strong-passphrase')
+    auth.logout()
+    const pending = auth.login('owner', 'strong-passphrase')
+    auth.logout()
+    assert.equal((await pending).success, false)
+    assert.equal(auth.isAuthenticated(), false)
+  } finally {
+    db.close()
+  }
+})
+
 test('data IPC handlers reject calls when locked, including after logout', () => {
   const handlers = new Map()
   let authenticated = false
@@ -101,7 +115,7 @@ test('data IPC handlers reject calls when locked, including after logout', () =>
   const { registerIpc } = loadTypeScript('src/main/ipc.ts', {
     electron: { ipcMain },
     './ipc/auth.ipc': {
-      registerAuthIpc: () => ipcMain.handle('auth:status', () => ({ registered: true }))
+      registerAuthIpc: (_service, handle) => handle('auth:status', () => ({ registered: true }))
     },
     './ipc/document.ipc': {
       registerDocumentIpc: (_service, handle) => handle('document:get-all', () => 'documents')
@@ -113,13 +127,18 @@ test('data IPC handlers reject calls when locked, including after logout', () =>
       registerStoreIpc: (_service, handle) => handle('store:get', () => 'settings')
     }
   })
-  registerIpc({ authService: { isAuthenticated: () => authenticated } })
-  assert.deepEqual(handlers.get('auth:status')(), { registered: true })
+  registerIpc({
+    authService: { isAuthenticated: () => authenticated },
+    isTrustedSender: (event) => event.trusted === true
+  })
+  assert.deepEqual(handlers.get('auth:status')({ trusted: true }), { registered: true })
+  assert.throws(() => handlers.get('auth:status')({ trusted: false }), /UNTRUSTED_SENDER/)
   for (const channel of ['document:get-all', 'folder:get', 'store:get']) {
-    assert.throws(() => handlers.get(channel)({}), /AUTH_REQUIRED/)
+    assert.throws(() => handlers.get(channel)({ trusted: true }), /AUTH_REQUIRED/)
   }
   authenticated = true
-  assert.equal(handlers.get('document:get-all')({}), 'documents')
+  assert.throws(() => handlers.get('document:get-all')({ trusted: false }), /UNTRUSTED_SENDER/)
+  assert.equal(handlers.get('document:get-all')({ trusted: true }), 'documents')
   authenticated = false
-  assert.throws(() => handlers.get('document:get-all')({}), /AUTH_REQUIRED/)
+  assert.throws(() => handlers.get('document:get-all')({ trusted: true }), /AUTH_REQUIRED/)
 })

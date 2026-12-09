@@ -148,6 +148,26 @@ test('refuses missing source files without changing the location', async () => {
   }
 })
 
+test('can choose a new destination after an interrupted copy left a partial file', async () => {
+  const f = fixture()
+  try {
+    f.add('a.pdf', 'complete source')
+    fs.writeFileSync(path.join(f.target, 'a.pdf'), 'partial')
+    f.db.prepare('INSERT INTO storage_migration (id, target) VALUES (1, ?)').run(f.target)
+    assert.equal((await f.service.moveDocuments(f.target)).success, false)
+    const alternate = path.join(path.dirname(f.target), 'alternate')
+    fs.mkdirSync(alternate)
+    const result = await f.service.moveDocuments(alternate)
+    assert.equal(result.success, true, JSON.stringify(result))
+    assert.match(result.warning, /ancien dossier/)
+    assert.equal(fs.readFileSync(path.join(f.target, 'a.pdf'), 'utf8'), 'partial')
+    assert.equal(fs.readFileSync(path.join(alternate, 'a.pdf'), 'utf8'), 'complete source')
+    assert.equal(f.db.prepare('SELECT COUNT(*) AS count FROM storage_migration').get().count, 0)
+  } finally {
+    f.close()
+  }
+})
+
 test('resumes a verified copy left by an interrupted migration', async () => {
   const f = fixture()
   try {

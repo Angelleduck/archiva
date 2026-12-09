@@ -6,7 +6,9 @@ import { Glass } from '@renderer/components/svg/glass'
 import { useFolderData } from '@renderer/hooks/useFolderData'
 import { ChevronLeft, FolderIcon } from 'lucide-react'
 import { useState } from 'react'
+import { useDebounce } from 'use-debounce'
 import { useNavigate, useParams } from 'react-router-dom'
+import toast from 'react-hot-toast'
 
 export default function Folder(): React.JSX.Element | null {
   const [showFolderModal, setShowFolderModal] = useState(false)
@@ -16,8 +18,15 @@ export default function Folder(): React.JSX.Element | null {
   const { id } = useParams()
 
   const [searchTerm, setSearchTerm] = useState('')
+  const [appliedSubfolderSearch] = useDebounce(searchTerm, 400)
+  const [documentSearch, setDocumentSearch] = useState('')
+  const [appliedDocumentSearch] = useDebounce(documentSearch, 400)
   const {
     folderDocuments,
+    documentCount,
+    documentPage,
+    documentTotalPages,
+    setDocumentPage,
     folder,
     subfolders,
     refetch,
@@ -27,7 +36,7 @@ export default function Folder(): React.JSX.Element | null {
     totalPages,
     handlePageUpdate,
     setPage
-  } = useFolderData(id, searchTerm)
+  } = useFolderData(id, appliedSubfolderSearch, appliedDocumentSearch)
 
   const handleCloseDocumentModal = (): void => {
     setShowDocumentModal(false)
@@ -43,8 +52,13 @@ export default function Folder(): React.JSX.Element | null {
   }
 
   const handleRemoveDocument = async (folderId: number, documentId: number): Promise<void> => {
-    await window.api.folder.removeDocument(folderId, documentId)
-    handleTrigger()
+    try {
+      const result = await window.api.folder.removeDocument(folderId, documentId)
+      if (!result.success) throw new Error('Suppression refusée')
+      handleTrigger()
+    } catch {
+      toast.error('Impossible de retirer ce document.')
+    }
   }
   const handleSetShowFolderModal = (): void => {
     setShowFolderModal(true)
@@ -102,7 +116,10 @@ export default function Folder(): React.JSX.Element | null {
           >
             <Glass className="w-5 h-5 text-gray-400" />
             <input
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => {
+                setSearchTerm(e.target.value)
+                setPage(1)
+              }}
               type="text"
               placeholder="Rechercher par nom"
               className="w-full py-3"
@@ -123,6 +140,14 @@ export default function Folder(): React.JSX.Element | null {
 
         <DocumentSection
           folderDocuments={folderDocuments}
+          documentCount={documentCount}
+          page={documentPage}
+          totalPages={documentTotalPages}
+          onPageUpdate={setDocumentPage}
+          onSearch={(search) => {
+            setDocumentSearch(search)
+            setDocumentPage(1)
+          }}
           folderId={Number(id)}
           handleRemoveDocument={handleRemoveDocument}
           onOpenDocumentModal={handleOpenDocumentModal}

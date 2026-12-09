@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import toast from 'react-hot-toast'
 
 interface SubfolderModalProps {
@@ -12,8 +12,10 @@ export function SubfolderModal({
   onTrigger,
   parentId
 }: SubfolderModalProps): React.JSX.Element {
-  const handleSubmit = (e: FormEvent<HTMLFormElement>): void => {
+  const [saving, setSaving] = useState(false)
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault()
+    if (saving) return
 
     const formData = new FormData(e.currentTarget)
     const folderName = formData.get('name') as string
@@ -24,9 +26,20 @@ export function SubfolderModal({
       toast.error('Nom Trop long')
       return
     }
-    window.api.folder.createSubfolder(Number(parentId), folderName)
-    onTrigger()
-    onCloseModal()
+    setSaving(true)
+    try {
+      const result = await window.api.folder.createSubfolder(Number(parentId), folderName.trim())
+      if (!result.success) {
+        toast.error('Impossible de créer le sous-dossier.')
+        return
+      }
+      onTrigger()
+      onCloseModal()
+    } catch {
+      toast.error('Impossible de créer le sous-dossier.')
+    } finally {
+      setSaving(false)
+    }
   }
   return (
     <div className="inset-0 fixed bg-black/50 z-10 flex justify-center items-center">
@@ -49,6 +62,7 @@ export function SubfolderModal({
         <div className="flex gap-2">
           <button
             type="submit"
+            disabled={saving}
             className="bg-blue-300 hover:bg-blue-400 transition-colors
              flex-1 rounded-lg py-2 cursor-pointer text-white"
           >

@@ -12,6 +12,7 @@ export class AuthService {
   private authenticated = false
   private failedAttempts = 0
   private blockedUntil = 0
+  private sessionGeneration = 0
 
   constructor(private readonly db: Database = DatabaseService.getInstance().db) {
     this.db.exec(`
@@ -57,6 +58,7 @@ export class AuthService {
       return { success: false, message: 'Le mot de passe doit contenir 10 à 128 caractères.' }
     }
     try {
+      const generation = this.sessionGeneration
       const salt = randomBytes(16).toString('hex')
       const hash = (await scrypt(password, Buffer.from(salt, 'hex'), 64)) as Buffer
       // The fixed primary key also prevents a second registration if two
@@ -66,6 +68,9 @@ export class AuthService {
           'INSERT INTO local_account (id, username, salt, password_hash) VALUES (1, ?, ?, ?)'
         )
         .run(username, salt, hash.toString('hex'))
+      if (generation !== this.sessionGeneration) {
+        return { success: false, message: 'La session a été verrouillée.' }
+      }
       this.authenticated = true
       this.failedAttempts = 0
       return { success: true, status: this.status() }
@@ -84,8 +89,12 @@ export class AuthService {
       return { success: false, message: 'Identifiants incorrects.' }
     }
 
+    const generation = this.sessionGeneration
     // Always perform the key derivation, even when the username is wrong.
     const hash = (await scrypt(password, Buffer.from(account.salt, 'hex'), 64)) as Buffer
+    if (generation !== this.sessionGeneration) {
+      return { success: false, message: 'La session a été verrouillée.' }
+    }
     const expected = Buffer.from(account.password_hash, 'hex')
     if (
       username === account.username &&
@@ -105,6 +114,7 @@ export class AuthService {
   }
 
   logout(): void {
+    this.sessionGeneration++
     this.authenticated = false
   }
 }

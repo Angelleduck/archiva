@@ -8,6 +8,7 @@ import { FolderItem } from '@renderer/components/folder/folder-item'
 import { Glass } from '@renderer/components/svg/glass'
 import { Paginate } from '@renderer/components/paginate'
 import { useDebounce } from 'use-debounce'
+import toast from 'react-hot-toast'
 
 export default function Folders(): React.JSX.Element | null {
   const [folders, setFolders] = useState<Folder[]>([])
@@ -24,23 +25,36 @@ export default function Folders(): React.JSX.Element | null {
   const [value] = useDebounce(text, 400)
 
   useEffect(() => {
+    let active = true
     async function getFolders(): Promise<void> {
-      const [result, allPages] = await Promise.all([
-        window.api.folder.getRootFolders(page, value),
-        window.api.folder.getFolderCount(value)
-      ])
-
-      if (result.success) {
-        setFolders(result.data)
+      try {
+        const [result, allPages] = await Promise.all([
+          window.api.folder.getRootFolders(page, value),
+          window.api.folder.getFolderCount(value)
+        ])
+        if (!active) return
+        if (!result.success || !allPages.success) throw new Error('Chargement impossible')
+        const pages = Math.ceil(allPages.data / 16)
+        if (page > Math.max(1, pages)) {
+          setPage(Math.max(1, pages))
+        } else {
+          setFolders(result.data)
+        }
+        setTotalPages(pages)
+      } catch {
+        if (active) {
+          setFolders([])
+          setTotalPages(0)
+          toast.error('Impossible de charger les dossiers.')
+        }
+      } finally {
+        if (active) setIsLoading(false)
       }
-
-      if (allPages.success) {
-        setTotalPages(Math.ceil(allPages.data / 16))
-      }
-
-      setIsLoading(false)
     }
-    getFolders()
+    void getFolders()
+    return () => {
+      active = false
+    }
   }, [trigger, page, value])
 
   const handleCloseModal = (): void => {
@@ -51,31 +65,34 @@ export default function Folders(): React.JSX.Element | null {
     setTrigger((prev) => prev + 1)
   }
 
-  const handleEdit = async (folder: Folder | null, title: string): Promise<void> => {
-    if (!folder) return
-    const result = await window.api.folder.editFolderTitle(folder, title)
-    if (result.success) {
+  const handleEdit = async (folder: Folder | null, title: string): Promise<boolean> => {
+    if (!folder) return false
+    try {
+      const result = await window.api.folder.editFolderTitle(folder, title)
+      if (!result.success) throw new Error('Modification refusée')
       setFolders((prev) =>
         prev.map((currFolder) =>
           currFolder.id === folder.id ? { ...currFolder, name: title } : currFolder
         )
       )
+      return true
+    } catch {
+      toast.error('Impossible de renommer le dossier.')
+      return false
     }
-
-    handleCloseEditTitleModal()
   }
 
   const handleDeleteFolder = async (folder: Folder | null): Promise<void> => {
     if (!folder) return
-    await window.api.folder.delete(folder)
-
-    if (folders.length === 1 && page > 1) {
-      setPage((page) => page - 1)
-    } else {
-      setTrigger((prev) => prev + 1)
+    try {
+      const result = await window.api.folder.delete(folder)
+      if (!result.success) throw new Error('Suppression refusée')
+      if (folders.length === 1 && page > 1) setPage((page) => page - 1)
+      else setTrigger((prev) => prev + 1)
+      handleCloseDeleteModal()
+    } catch {
+      toast.error('Impossible de supprimer le dossier.')
     }
-
-    handleCloseDeleteModal()
   }
   const handleCloseDeleteModal = (): void => {
     setShowDeleteModal(false)
@@ -149,7 +166,10 @@ export default function Folders(): React.JSX.Element | null {
           >
             <Glass className="w-5 h-5 text-gray-400" />
             <input
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                setText(e.target.value)
+                setPage(1)
+              }}
               type="text"
               placeholder="Rechercher par nom"
               className="w-full py-3"

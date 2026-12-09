@@ -2,7 +2,7 @@ import type DocumentService from './services/document/document.service'
 import type FolderService from './services/folder/folder.service'
 import type StoreService from './services/store/store.service'
 import type { AuthService } from './services/auth/auth.service'
-import { ipcMain } from 'electron'
+import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { registerAuthIpc } from './ipc/auth.ipc'
 import { registerDocumentIpc } from './ipc/document.ipc'
 import { registerFolderIpc } from './ipc/folder.ipc'
@@ -12,16 +12,24 @@ export function registerIpc({
   documentService,
   folderService,
   storeService,
-  authService
+  authService,
+  isTrustedSender
 }: {
   documentService: DocumentService
   folderService: FolderService
   storeService: StoreService
   authService: AuthService
+  isTrustedSender: (event: IpcMainInvokeEvent) => boolean
 }): void {
-  registerAuthIpc(authService)
-  const protectedHandle: typeof ipcMain.handle = (channel, listener) => {
+  const localHandle: typeof ipcMain.handle = (channel, listener) => {
     ipcMain.handle(channel, (event, ...args) => {
+      if (!isTrustedSender(event)) throw new Error('UNTRUSTED_SENDER')
+      return listener(event, ...args)
+    })
+  }
+  registerAuthIpc(authService, localHandle)
+  const protectedHandle: typeof ipcMain.handle = (channel, listener) => {
+    localHandle(channel, (event, ...args) => {
       if (!authService.isAuthenticated()) throw new Error('AUTH_REQUIRED')
       return listener(event, ...args)
     })

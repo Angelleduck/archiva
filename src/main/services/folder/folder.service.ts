@@ -126,9 +126,19 @@ class FolderService {
     }
   }
 
-  getFolderDocuments(id: string): GetFolderDocumentsType {
+  getFolderDocuments(id: string, page = 1, text = ''): GetFolderDocumentsType {
     try {
-      const stmt = this.dbService.db.prepare<string, FolderDocuments>(`
+      const search = `%${text}%`
+      const total = this.dbService.db
+        .prepare(
+          `
+        SELECT COUNT(*) AS total FROM document_folders df
+        JOIN documents d ON d.id = df.document_id
+        WHERE df.folder_id = ? AND d.filename LIKE ?
+      `
+        )
+        .get(id, search) as { total: number }
+      const stmt = this.dbService.db.prepare<unknown[], FolderDocuments>(`
         SELECT
           d.id,
           d.filename,
@@ -138,10 +148,11 @@ class FolderService {
         FROM documents d
         INNER JOIN document_folders df
           ON d.id = df.document_id
-        WHERE df.folder_id = ?;
+        WHERE df.folder_id = ? AND d.filename LIKE ?
+        ORDER BY d.id DESC LIMIT 20 OFFSET ?;
       `)
-      const rows = stmt.all(id)
-      return { success: true, data: rows }
+      const rows = stmt.all(id, search, 20 * (Math.max(1, page) - 1))
+      return { success: true, data: rows, total: total.total }
     } catch {
       return { success: false }
     }

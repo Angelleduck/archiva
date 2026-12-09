@@ -32,7 +32,7 @@ class StoreService {
         success: true,
         data: this.dbService.documentsDir,
         ...(pending && {
-          warning: `Un déplacement vers ${pending.target} a été interrompu. Vos documents sont toujours accessibles à leur emplacement actuel. Relancez le déplacement vers ce dossier pour le terminer.`
+          warning: `Un déplacement vers ${pending.target} a été interrompu. Vos documents sont toujours accessibles à leur emplacement actuel. Vous pouvez réessayer ou choisir un autre dossier si une copie incomplète bloque la reprise. Les anciennes copies ne sont pas supprimées automatiquement.`
         })
       }
     } catch {
@@ -69,6 +69,7 @@ class StoreService {
     let hadPending = false
     let pendingRecorded = false
     let promotionAttempted = false
+    let abandonedTarget: string | undefined
     const stagedFiles: string[] = []
     const promotedFiles: string[] = []
     try {
@@ -77,14 +78,17 @@ class StoreService {
       const pending = db.prepare('SELECT target FROM storage_migration WHERE id = 1').get() as
         { target: string } | undefined
       hadPending = !!pending
-      if (pending && !samePath(pending.target, destination)) {
-        return {
-          success: false,
-          message: `Un déplacement vers ${pending.target} a été interrompu. Terminez-le avant de choisir un autre dossier.`
-        }
-      }
+      const resuming = !!pending && samePath(pending.target, destination)
+      if (pending && !resuming) abandonedTarget = pending.target
       if (samePath(current, destination)) {
-        return { success: true, path: current }
+        if (pending) db.prepare('DELETE FROM storage_migration WHERE id = 1').run()
+        return {
+          success: true,
+          path: current,
+          ...(abandonedTarget && {
+            warning: `Vérifiez les copies laissées dans l'ancien dossier ${abandonedTarget}.`
+          })
+        }
       }
       const documents = db
         .prepare('SELECT id, filename, path FROM documents')
@@ -117,7 +121,7 @@ class StoreService {
             () => false
           )
         ) {
-          if (!pending || (await checksum(document.path)) !== (await checksum(destinationFile))) {
+          if (!resuming || (await checksum(document.path)) !== (await checksum(destinationFile))) {
             throw new Error(`Un fichier existe déjà dans le nouveau dossier : ${document.filename}`)
           }
         }
@@ -148,7 +152,7 @@ class StoreService {
           )
         ) {
           // Only reuse an identical file when resuming an interrupted move.
-          if (!pending || (await checksum(document.path)) !== (await checksum(destinationFile))) {
+          if (!resuming || (await checksum(document.path)) !== (await checksum(destinationFile))) {
             throw new Error(`Un fichier existe déjà dans le nouveau dossier : ${document.filename}`)
           }
           continue
@@ -189,6 +193,9 @@ class StoreService {
       dbService.documentsDir = destination
 
       const warnings: string[] = []
+      if (abandonedTarget) {
+        warnings.push(`Vérifiez les copies laissées dans l'ancien dossier ${abandonedTarget}.`)
+      }
       try {
         store.set('path', destination)
       } catch {

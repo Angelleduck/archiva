@@ -4,6 +4,7 @@ import { useAvailableDocuments } from '@renderer/hooks/useAvailableDocuments'
 import { FolderIcon, Plus, X } from 'lucide-react'
 import { useState } from 'react'
 import type { Document as DocumentType } from 'src/main/services/document/document.type'
+import toast from 'react-hot-toast'
 
 interface DocumentModalProps {
   onCloseModal: () => void
@@ -21,9 +22,14 @@ export function DocumentModal({
     useAvailableDocuments(folderId, searchTerm)
 
   const handleAddDocument = async (documentId: number): Promise<void> => {
-    await window.api.folder.addDocument(folderId, documentId)
-    onTrigger()
-    onCloseModal()
+    try {
+      const result = await window.api.folder.addDocument(folderId, documentId)
+      if (!result.success) throw new Error('Ajout refusé')
+      onTrigger()
+      onCloseModal()
+    } catch {
+      toast.error("Impossible d'ajouter ce document.")
+    }
   }
 
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>): void => {

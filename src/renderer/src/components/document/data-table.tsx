@@ -6,7 +6,7 @@ import {
   useReactTable
 } from '@tanstack/react-table'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Button } from '../ui/button'
 import type { Document } from 'src/main/services/document/document.type'
 import toast from 'react-hot-toast'
@@ -20,13 +20,13 @@ interface DataTableProps {
 
 export function DataTable({ columns, data, onTrigger }: DataTableProps): React.JSX.Element {
   const [rowSelection, setRowSelection] = useState({})
-  const [selectedRows, setSelectedRows] = useState<Document[]>([])
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const table = useReactTable({
     data,
     columns,
+    getRowId: (document) => String(document.id),
     getCoreRowModel: getCoreRowModel(),
     onRowSelectionChange: setRowSelection,
     onColumnFiltersChange: setColumnFilters,
@@ -36,10 +36,9 @@ export function DataTable({ columns, data, onTrigger }: DataTableProps): React.J
     }
   })
 
-  useEffect(() => {
-    const rows = table.getSelectedRowModel().rows.map((row) => row.original)
-    setSelectedRows(rows)
-  }, [rowSelection, table])
+  // Only visible, currently loaded documents may be deleted. Never cache a
+  // selection snapshot from a previous page or search result.
+  const selectedRows = table.getSelectedRowModel().rows.map((row) => row.original)
 
   const handleDeleteFile = async (): Promise<void> => {
     if (deleting) return
@@ -75,12 +74,19 @@ export function DataTable({ columns, data, onTrigger }: DataTableProps): React.J
           <DialogDescription>
             Les fichiers stockés dans la bibliothèque seront supprimés et retirés de tous leurs
             dossiers. Les fichiers en dehors de la bibliothèque ne seront pas modifiés.
+            <span className="mt-2 block max-h-32 overflow-auto">
+              {selectedRows.map((document) => document.filename).join(', ')}
+            </span>
           </DialogDescription>
           <DialogFooter>
             <Button variant="outline" disabled={deleting} onClick={() => setConfirmDelete(false)}>
               Annuler
             </Button>
-            <Button variant="destructive" disabled={deleting} onClick={handleDeleteFile}>
+            <Button
+              variant="destructive"
+              disabled={deleting || selectedRows.length === 0}
+              onClick={handleDeleteFile}
+            >
               {deleting ? 'Suppression…' : 'Supprimer'}
             </Button>
           </DialogFooter>

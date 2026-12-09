@@ -3,9 +3,14 @@ import type {
   FolderDocuments as FolderDocumentsType,
   Folder as FolderType
 } from 'src/main/services/folder/folder.type'
+import toast from 'react-hot-toast'
 
 interface useFolderDataType {
   folderDocuments: FolderDocumentsType[]
+  documentCount: number
+  documentPage: number
+  documentTotalPages: number
+  setDocumentPage: React.Dispatch<React.SetStateAction<number>>
   folder: FolderType | undefined
   subfolders: FolderType[]
   refetch: () => void
@@ -17,8 +22,15 @@ interface useFolderDataType {
   setPage: React.Dispatch<React.SetStateAction<number>>
 }
 
-export function useFolderData(folderId: string | undefined, text: string): useFolderDataType {
+export function useFolderData(
+  folderId: string | undefined,
+  text: string,
+  documentSearch: string
+): useFolderDataType {
   const [folderDocuments, setFolderDocuments] = useState<FolderDocumentsType[]>([])
+  const [documentCount, setDocumentCount] = useState(0)
+  const [documentPage, setDocumentPage] = useState(1)
+  const [documentTotalPages, setDocumentTotalPages] = useState(0)
   const [folder, setFolder] = useState<FolderType>()
   const [subfolders, setSubfolders] = useState<FolderType[]>([])
   const [trigger, setTrigger] = useState(0)
@@ -28,28 +40,57 @@ export function useFolderData(folderId: string | undefined, text: string): useFo
   const [totalPages, setTotalPages] = useState(0)
 
   useEffect(() => {
+    let active = true
     async function getFolderDocuments(folderId: string | undefined, text: string): Promise<void> {
-      if (!folderId) return
-      const [documentResult, folderResult, subfolders, allPages] = await Promise.all([
-        window.api.folder.getDocuments(folderId),
-        window.api.folder.get(folderId),
-        window.api.folder.getSubfolders(folderId, page, text),
-        window.api.folder.getSubfolderCount(Number(folderId), text)
-      ])
-
-      if (documentResult.success && folderResult.success && subfolders.success) {
-        setFolderDocuments(documentResult.data)
-        setFolder(folderResult.data)
-        setSubfolders(subfolders.data)
+      try {
+        if (!folderId) return
+        const [documentResult, folderResult, children, allPages] = await Promise.all([
+          window.api.folder.getDocuments(folderId, documentPage, documentSearch),
+          window.api.folder.get(folderId),
+          window.api.folder.getSubfolders(folderId, page, text),
+          window.api.folder.getSubfolderCount(Number(folderId), text)
+        ])
+        if (!active) return
+        if (
+          !documentResult.success ||
+          !folderResult.success ||
+          !children.success ||
+          !allPages.success
+        ) {
+          throw new Error('Chargement impossible')
+        }
+        const pages = Math.ceil(allPages.data / 11)
+        const documentPages = Math.ceil(documentResult.total / 20)
+        if (documentPage > Math.max(1, documentPages)) setDocumentPage(Math.max(1, documentPages))
+        else {
+          setFolderDocuments(documentResult.data)
+          setDocumentCount(documentResult.total)
+          setDocumentTotalPages(documentPages)
+        }
+        if (page > Math.max(1, pages)) setPage(Math.max(1, pages))
+        else {
+          setFolder(folderResult.data)
+          setSubfolders(children.data)
+        }
+        setTotalPages(pages)
+      } catch {
+        if (active) {
+          setFolderDocuments([])
+          setSubfolders([])
+          setDocumentCount(0)
+          setDocumentTotalPages(0)
+          setTotalPages(0)
+          toast.error('Impossible de charger le dossier.')
+        }
+      } finally {
+        if (active) setIsLoading(false)
       }
-
-      if (allPages.success) {
-        setTotalPages(Math.ceil(allPages.data / 11))
-      }
-      setIsLoading(false)
     }
-    getFolderDocuments(folderId, text)
-  }, [folderId, trigger, page])
+    void getFolderDocuments(folderId, text)
+    return () => {
+      active = false
+    }
+  }, [folderId, trigger, page, text, documentPage, documentSearch])
 
   const handlePageUpdate = (selectedPage: number): void => {
     setPage(selectedPage)
@@ -61,6 +102,10 @@ export function useFolderData(folderId: string | undefined, text: string): useFo
 
   return {
     folderDocuments,
+    documentCount,
+    documentPage,
+    documentTotalPages,
+    setDocumentPage,
     folder,
     subfolders,
     refetch,
