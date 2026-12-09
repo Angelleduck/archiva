@@ -1,42 +1,48 @@
-# archiva
+# Archiva
 
-An Electron application with React and TypeScript
+Archiva is a desktop app for organizing and viewing PDF documents locally.
+It is built with Electron, React, and TypeScript.
 
-## Local account
+## Features
 
-On first launch, choose a document storage folder and create one local account.
-Later launches require the account's username and password. Logging out locks
-the app, but PDFs are **not encrypted**: someone with access to the files on
-this computer can still open them outside Archiva. There is no online account
-or password-recovery service.
+- Import and preview PDFs, then view them in the app.
+- Organize documents in folders and subfolders.
+- Search documents and folders by name.
+- Rename and delete documents, and choose where your documents are stored.
+- See recent documents and library statistics on the home screen.
 
-## Recommended IDE Setup
+## Getting started
 
-- [VSCode](https://code.visualstudio.com/) + [ESLint](https://marketplace.visualstudio.com/items?itemName=dbaeumer.vscode-eslint) + [Prettier](https://marketplace.visualstudio.com/items?itemName=esbenp.prettier-vscode)
+On first launch, choose a folder for document storage and create a local account.
+On later launches, sign in with that account's username and password. You can
+change the document storage location in Settings.
 
-## Project Setup
+The account locks access to the app when you log out, but PDFs are **not
+encrypted**. Anyone with access to the files on your computer can open them
+outside Archiva. There is no online account or password-recovery service.
 
-### Install
+## Development
+
+Install dependencies and launch the app:
 
 ```bash
-$ npm install
+npm install
+npm run dev
 ```
 
-### Development
+Run the checks:
 
 ```bash
-$ npm run dev
+npm run typecheck
+npm test
 ```
 
-### Build
+## Build
+
+Build a distributable for your platform:
 
 ```bash
-# For windows
-$ npm run build:win
-
-# For macOS
-$ npm run build:mac
-
-# For Linux
-$ npm run build:linux
+npm run build:win    # Windows
+npm run build:mac    # macOS
+npm run build:linux  # Linux
 ```

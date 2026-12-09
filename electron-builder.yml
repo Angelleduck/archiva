@@ -1,4 +1,4 @@
-appId: com.electron.app
+appId: com.syntaxhorizon.archiva
 productName: archiva
 directories:
   buildResources: build
@@ -34,7 +34,7 @@ linux:
     - AppImage
     - snap
     - deb
-  maintainer: electronjs.org
+  maintainer: syntaxhorizon.com
   category: Utility
 appImage:
   artifactName: ${name}-${version}.${ext}
