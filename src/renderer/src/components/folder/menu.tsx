@@ -10,28 +10,38 @@ interface MenuProps {
 export function FolderMenu({ onSelectFolder, folder }: MenuProps): React.JSX.Element {
   return (
     <Popover>
-      <PopoverTrigger asChild onClick={(e) => e.stopPropagation()}>
-        <button className="hover:bg-[#e9e9e9] py-1 absolute right-6 top-6 rounded-sm cursor-pointer">
-          <EllipsisVertical />
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          aria-label={`Options du dossier ${folder.name}`}
+          className="absolute top-3 right-3 z-10 flex size-8 cursor-pointer items-center
+            justify-center rounded-md text-gray-secondary hover:bg-gray-100 hover:text-black-primary
+            focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:outline-none"
+        >
+          <EllipsisVertical size={18} aria-hidden="true" />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="z-1" onClick={(e) => e.stopPropagation()} align="start">
-        <div className="space-y-3">
+      <PopoverContent className="w-48" align="end">
+        <div className="space-y-1">
           <button
+            type="button"
             onClick={() => onSelectFolder(folder, 'edit')}
-            className="flex gap-2 items-center cursor-pointer group 
-          bg-gray-100 hover:bg-gray-200 w-full p-2 rounded-md"
+            className="flex w-full cursor-pointer items-center gap-2 rounded-md p-2 text-left text-sm
+              text-black-primary hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-400
+              focus-visible:outline-none"
           >
-            <SquarePen className="text-gray-secondary group-hover:text-blue-400" size={22} />
-            <p className="font-medium group-hover:text-blue-400">Modifier nom</p>
+            <SquarePen className="text-gray-secondary" size={17} aria-hidden="true" />
+            Renommer
           </button>
           <button
+            type="button"
             onClick={() => onSelectFolder(folder, 'delete')}
-            className="flex gap-2 items-center cursor-pointer group 
-          bg-gray-100 hover:bg-gray-200 w-full p-2 rounded-md"
+            className="flex w-full cursor-pointer items-center gap-2 rounded-md p-2 text-left text-sm
+              text-red-600 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-blue-400
+              focus-visible:outline-none"
           >
-            <Trash2 className="text-gray-secondary group-hover:text-red-400" size={22} />
-            <p className="font-medium group-hover:text-red-400">Supprimer dossier</p>
+            <Trash2 size={17} aria-hidden="true" />
+            Supprimer
           </button>
         </div>
       </PopoverContent>

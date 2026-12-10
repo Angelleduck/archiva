@@ -94,29 +94,28 @@ export function Subfolders({
           folder={folder}
         />
       )}
-      <div className="mb-4">
-        <div className="grid grid-cols-4 gap-x-6 gap-y-6 mb-4">
-          <div
+      <section className="mb-6">
+        <h2 className="mb-3 text-base font-medium text-black-primary">Sous-dossiers</h2>
+        <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <button
+            type="button"
             onClick={handleSetShowFolderModal}
-            className="p-5 border border-border-primary rounded-lg bg-white hover:shadow-md 
-           cursor-pointer transition-all duration-200 flex items-center justify-center"
+            className="flex min-h-36 cursor-pointer items-center justify-center rounded-xl
+              border border-dashed border-gray-300 bg-white p-5 text-center transition-colors
+              hover:border-blue-400 hover:bg-blue-50/50 focus-visible:ring-2
+              focus-visible:ring-blue-400 focus-visible:outline-none"
           >
-            <div className="flex flex-col gap-1 items-center">
-              <CirclePlus size={56} className="text-blue-400" />
-              <p>Nouveau dossier</p>
-            </div>
-          </div>
+            <span className="flex flex-col items-center gap-1">
+              <CirclePlus size={56} className="text-blue-400" aria-hidden="true" />
+              <span className="text-sm text-black-primary">Nouveau dossier</span>
+            </span>
+          </button>
           {subfolders.map((folder) => (
-            <FolderCard
-              folder={folder}
-              onSelectFolder={handleSelectFolder}
-              variant="subfolder"
-              key={folder.id}
-            />
+            <FolderCard folder={folder} onSelectFolder={handleSelectFolder} key={folder.id} />
           ))}
         </div>
         <Paginate onPageUpdate={handlePageUpdate} page={page} totalPages={totalPages} />
-      </div>
+      </section>
     </>
   )
 }

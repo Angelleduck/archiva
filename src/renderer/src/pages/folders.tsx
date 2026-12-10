@@ -3,16 +3,15 @@ import { ROOT_FOLDER_PAGE_SIZE } from '../../../shared/pagination'
 import { CreateFolderModal } from '@renderer/components/folder/modal/create-folder'
 import { DeleteModal } from '@renderer/components/folder/modal/delete'
 import { EditTitleModal } from '@renderer/components/folder/modal/edit-title'
-import { Plus } from 'lucide-react'
+import { Plus, Search } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import type { LibraryFolder } from '../../../shared/folders'
 import { FolderCard } from '@renderer/components/folder/folder-card'
-import { Glass } from '@renderer/components/svg/glass'
 import { Paginate } from '@renderer/components/paginate'
 import { useDebounce } from 'use-debounce'
 import toast from 'react-hot-toast'
 
-export default function Folders(): React.JSX.Element | null {
+export default function Folders(): React.JSX.Element {
   const [showModal, setShowModal] = useState(false)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showEditTitleModal, setShowEditTitleModal] = useState(false)
@@ -110,8 +109,6 @@ export default function Folders(): React.JSX.Element | null {
     handleRefresh()
   }
 
-  if (isLoading) return null
-
   return (
     <>
       {showEditTitleModal && (
@@ -130,48 +127,84 @@ export default function Folders(): React.JSX.Element | null {
       )}
       {showModal && <CreateFolderModal onCloseModal={handleCloseModal} onRefresh={handleRefresh} />}
 
-      <div>
-        <div className="flex items-center justify-between mb-4">
+      <div className="space-y-6">
+        <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
-            <h2 className="font-bold text-2xl">Mes Dossiers</h2>
-            <p className="text-gray-secondary">Organiser vos documents par dossier</p>
+            <h1 className="text-2xl font-medium text-black-primary">Mes dossiers</h1>
+            <p className="text-sm text-gray-secondary">
+              Organisez vos documents dans des dossiers.
+            </p>
           </div>
           <button
             type="button"
             onClick={() => setShowModal(true)}
-            className="flex gap-2 bg-blue-400 py-2 rounded-lg hover:bg-blue-500
-          text-white px-4 items-center cursor-pointer"
+            className="inline-flex cursor-pointer items-center justify-center gap-2 self-start rounded-lg
+              bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-colors
+              hover:bg-blue-600 focus-visible:ring-2 focus-visible:ring-blue-400
+              focus-visible:ring-offset-2 focus-visible:outline-none sm:self-auto"
           >
-            <Plus />
+            <Plus size={18} aria-hidden="true" />
             Nouveau dossier
           </button>
-        </div>
+        </header>
 
-        <div className="mb-4">
-          <form
-            onSubmit={handleSubmit}
-            className="px-3 border-2 border-border-primary rounded-lg bg-white relative flex
-            items-center gap-3 focus-within:border-blue-300 mb-2"
-          >
-            <Glass className="w-5 h-5 text-gray-400" />
-            <input
-              onChange={(e) => {
-                setText(e.target.value)
-                setPage(1)
-              }}
-              type="text"
-              placeholder="Rechercher par nom"
-              className="w-full py-3"
-            />
-          </form>
-        </div>
+        <form
+          onSubmit={handleSubmit}
+          role="search"
+          className="flex w-full items-center gap-3 rounded-lg border border-border-primary bg-white
+            px-3.5 focus-within:ring-2 focus-within:ring-blue-400"
+        >
+          <Search size={18} className="shrink-0 text-gray-secondary" aria-hidden="true" />
+          <label htmlFor="folder-search" className="sr-only">
+            Rechercher un dossier
+          </label>
+          <input
+            id="folder-search"
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value)
+              setPage(1)
+            }}
+            type="search"
+            placeholder="Rechercher un dossier"
+            className="min-w-0 w-full py-2.5 text-sm text-black-primary placeholder:text-gray-secondary
+              focus-visible:outline-none"
+          />
+        </form>
 
-        <div className="grid grid-cols-4 gap-x-6 gap-y-8 mb-4">
-          {folders.map((folder) => (
-            <FolderCard folder={folder} onSelectFolder={handleSelectFolder} key={folder.id} />
-          ))}
-        </div>
-        <Paginate onPageUpdate={handlePageUpdate} page={page} totalPages={totalPages} />
+        {isLoading ? (
+          <p className="rounded-xl border border-border-primary bg-white px-5 py-10 text-center text-sm text-gray-secondary">
+            Chargement des dossiers…
+          </p>
+        ) : folders.length === 0 ? (
+          <div className="rounded-xl border border-border-primary bg-white px-5 py-10 text-center">
+            <p className="text-sm text-gray-secondary">
+              {value
+                ? 'Aucun dossier ne correspond à votre recherche.'
+                : 'Aucun dossier pour le moment.'}
+            </p>
+            {!value && (
+              <button
+                type="button"
+                onClick={() => setShowModal(true)}
+                className="mt-3 cursor-pointer rounded-md text-sm font-medium text-blue-600
+                  hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-400
+                  focus-visible:outline-none"
+              >
+                Créer un dossier
+              </button>
+            )}
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {folders.map((folder) => (
+                <FolderCard folder={folder} onSelectFolder={handleSelectFolder} key={folder.id} />
+              ))}
+            </div>
+            <Paginate onPageUpdate={handlePageUpdate} page={page} totalPages={totalPages} />
+          </>
+        )}
       </div>
     </>
   )
