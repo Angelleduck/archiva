@@ -1,29 +1,17 @@
+import { checksum, samePath } from '../../lib/files'
 import { dialog } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
-import { createHash } from 'node:crypto'
 import DatabaseService from '../../db/database'
 import store from '../../store/store'
-import type { GetStoreDataType, UpdatePathType } from './store.type'
+import type { StorageLocationResult, MoveStorageResult } from '../../../shared/storage'
 
 type StoredDocument = { id: number; filename: string; path: string }
-
-async function checksum(file: string): Promise<string> {
-  const hash = createHash('sha256')
-  for await (const chunk of fs.createReadStream(file)) hash.update(chunk)
-  return hash.digest('hex')
-}
-
-function samePath(first: string, second: string): boolean {
-  const a = path.resolve(first)
-  const b = path.resolve(second)
-  return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b
-}
 
 class StoreService {
   private dbService = DatabaseService.getInstance()
 
-  getData(): GetStoreDataType {
+  getData(): StorageLocationResult {
     try {
       const pending = this.dbService.db
         .prepare('SELECT target FROM storage_migration WHERE id = 1')
@@ -40,7 +28,7 @@ class StoreService {
     }
   }
 
-  async updatePath(): Promise<UpdatePathType> {
+  async updatePath(): Promise<MoveStorageResult> {
     try {
       const { canceled, filePaths } = await dialog.showOpenDialog({
         properties: ['openDirectory'],
@@ -57,7 +45,7 @@ class StoreService {
     }
   }
 
-  async moveDocuments(target: string): Promise<Exclude<UpdatePathType, null>> {
+  async moveDocuments(target: string): Promise<Exclude<MoveStorageResult, null>> {
     const dbService = this.dbService
     const db = dbService.db
     if (!dbService.beginMigration()) {

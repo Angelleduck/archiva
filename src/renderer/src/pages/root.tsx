@@ -10,11 +10,11 @@ import {
 import { Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
-import type { SelectedFiles } from 'src/main/services/document/document.type'
+import type { SelectedDocumentFile } from '../../../shared/documents'
 
 export default function RootLayout(): React.JSX.Element {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
-  const [selectedFiles, setSelectedFiles] = useState<SelectedFiles[]>([])
+  const [selectedFiles, setSelectedFiles] = useState<SelectedDocumentFile[]>([])
 
   useEffect(() => {
     const desktopView = window.matchMedia('(min-width: 768px)')

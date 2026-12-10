@@ -1,25 +1,8 @@
+import { loadTypeScript } from './helpers/load-typescript.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import path from 'node:path'
-import Module from 'node:module'
-import ts from 'typescript'
-import { fileURLToPath } from 'node:url'
 
-const filename = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../src/renderer/src/components/document/modal/rename-filename.ts'
-)
-const compiled = new Module(filename)
-compiled.filename = filename
-compiled.paths = Module._nodeModulePaths(path.dirname(filename))
-compiled._compile(
-  ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
-  }).outputText,
-  filename
-)
-const { validateRenameFilename } = compiled.exports
+const { validateRenameFilename } = loadTypeScript('src/shared/validation/rename-filename.ts')
 
 test('PDF rename normalizes the form value before checking the filename', () => {
   assert.deepEqual(validateRenameFilename('  Rapport.PDF  '), { filename: 'Rapport.pdf' })

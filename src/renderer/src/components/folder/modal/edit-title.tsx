@@ -1,12 +1,12 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import type { Folder } from 'src/main/services/folder/folder.type'
-import { validateFolderName } from './folder-name'
+import type { LibraryFolder } from '../../../../../shared/folders'
+import { validateFolderName } from '../../../../../shared/validation/folder-name'
 
 interface EditTitleModalProps {
   onCloseModal: () => void
-  onEdit: (folder: Folder | null, title: string) => Promise<boolean>
-  folder: Folder | null
+  onEdit: (folder: LibraryFolder | null, title: string) => Promise<boolean>
+  folder: LibraryFolder | null
 }
 
 export function EditTitleModal({

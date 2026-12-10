@@ -20,16 +20,16 @@ class DatabaseService {
 
     const documentPath = storedPath || defaultDocumentPath
 
-    // Créer le dossier file-data s'il n'existe pas
+    // Keep database metadata separate from the user-selected PDF directory.
     if (!fs.existsSync(userDataPath)) {
       fs.mkdirSync(userDataPath, { recursive: true })
     }
 
     this.db = new Database(dbPath)
-    //enable foreign key
+    // Enforce document and folder associations.
     this.db.pragma('foreign_keys = ON')
     this.db.pragma('journal_mode = WAL')
-    this.setUpDatabase()
+    this.initializeSchema()
     // The database is authoritative if the process stopped between committing a
     // migration and updating the separate preferences file.
     const saved = this.db.prepare('SELECT path FROM storage_location WHERE id = 1').get() as
@@ -56,7 +56,7 @@ class DatabaseService {
     this.migrationInProgress = true
     return true
   }
-  setUpDatabase(): void {
+  private initializeSchema(): void {
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS document_deletions (
         document_id INTEGER PRIMARY KEY,

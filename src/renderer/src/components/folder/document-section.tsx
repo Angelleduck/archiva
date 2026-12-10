@@ -1,13 +1,13 @@
-import { formatSize } from '@renderer/helper/utils'
+import { formatFileSize } from '@renderer/lib/format'
 import { File, Plus, X } from 'lucide-react'
 
-import type { FolderDocuments as FolderDocumentsType } from 'src/main/services/folder/folder.type'
+import type { LibraryDocument } from '../../../../shared/folders'
 import { Glass } from '../svg/glass'
 import { Paginate } from '../paginate'
 import { useNavigate } from 'react-router-dom'
 
 interface DocumentSectionProps {
-  folderDocuments: FolderDocumentsType[]
+  folderDocuments: LibraryDocument[]
   documentCount: number
   page: number
   totalPages: number
@@ -80,7 +80,7 @@ export function DocumentSection({
                 <div className="flex flex-col">
                   <p className="text-sm font-medium max-w-[80ch] truncate">{doc.filename}</p>
                   <p className="text-xs flex gap-1">
-                    <span>{formatSize(doc.size)}</span>
+                    <span>{formatFileSize(doc.size)}</span>
                     <span>•</span>
                     <span>{new Date(doc.created_at).toLocaleDateString('fr-FR')}</span>
                   </p>

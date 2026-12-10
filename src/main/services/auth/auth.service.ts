@@ -2,7 +2,7 @@ import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:cry
 import { promisify } from 'node:util'
 import type { Database } from 'better-sqlite3'
 import DatabaseService from '../../db/database'
-import type { AuthResult, AuthStatus } from './auth.type'
+import type { AuthResult, AuthStatus } from '../../../shared/auth'
 
 const scrypt = promisify(scryptCallback)
 

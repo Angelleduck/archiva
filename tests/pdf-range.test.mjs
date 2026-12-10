@@ -1,26 +1,11 @@
+import { loadTypeScript } from './helpers/load-typescript.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import path from 'node:path'
-import Module from 'node:module'
 import { setImmediate as nextTurn } from 'node:timers/promises'
-import { fileURLToPath } from 'node:url'
-import ts from 'typescript'
 
-const filename = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../src/renderer/src/lib/pdf-range-transport.ts'
-)
-const compiled = new Module(filename)
-compiled.filename = filename
-compiled.require = () => ({ PDFDataRangeTransport: class {} })
-compiled._compile(
-  ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
-  }).outputText,
-  filename
-)
-const { IpcPdfRangeTransport } = compiled.exports
+const { IpcPdfRangeTransport } = loadTypeScript('src/renderer/src/lib/pdf-range-transport.ts', {
+  'pdfjs-dist': { PDFDataRangeTransport: class {} }
+})
 
 test('large PDF requests return exact bytes using bounded reads', async () => {
   const bytes = Uint8Array.from({ length: 3 * 1024 * 1024 + 71 }, (_, i) => i % 251)

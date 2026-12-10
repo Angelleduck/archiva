@@ -1,74 +1,63 @@
-import { FolderModal } from '@renderer/components/folder/modal/add-folder'
+import { usePaginatedData } from '@renderer/hooks/use-paginated-data'
+import { ROOT_FOLDER_PAGE_SIZE } from '../../../shared/pagination'
+import { CreateFolderModal } from '@renderer/components/folder/modal/create-folder'
 import { DeleteModal } from '@renderer/components/folder/modal/delete'
 import { EditTitleModal } from '@renderer/components/folder/modal/edit-title'
 import { Plus } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Folder } from 'src/main/services/folder/folder.type'
-import { FolderItem } from '@renderer/components/folder/folder-item'
+import { useCallback, useState } from 'react'
+import type { LibraryFolder } from '../../../shared/folders'
+import { FolderCard } from '@renderer/components/folder/folder-card'
 import { Glass } from '@renderer/components/svg/glass'
 import { Paginate } from '@renderer/components/paginate'
 import { useDebounce } from 'use-debounce'
 import toast from 'react-hot-toast'
 
 export default function Folders(): React.JSX.Element | null {
-  const [folders, setFolders] = useState<Folder[]>([])
   const [showModal, setShowModal] = useState(false)
-  const [trigger, setTrigger] = useState(0)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showEditTitleModal, setShowEditTitleModal] = useState(false)
-  const [folder, setfolder] = useState<Folder | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
-  const [page, setPage] = useState(1)
-  const [totalPages, setTotalPages] = useState(0)
+  const [folder, setFolder] = useState<LibraryFolder | null>(null)
 
   const [text, setText] = useState('')
   const [value] = useDebounce(text, 400)
 
-  useEffect(() => {
-    let active = true
-    async function getFolders(): Promise<void> {
-      try {
-        const [result, allPages] = await Promise.all([
-          window.api.folder.getRootFolders(page, value),
-          window.api.folder.getFolderCount(value)
-        ])
-        if (!active) return
-        if (!result.success || !allPages.success) throw new Error('Chargement impossible')
-        const pages = Math.ceil(allPages.data / 16)
-        if (page > Math.max(1, pages)) {
-          setPage(Math.max(1, pages))
-        } else {
-          setFolders(result.data)
-        }
-        setTotalPages(pages)
-      } catch {
-        if (active) {
-          setFolders([])
-          setTotalPages(0)
-          toast.error('Impossible de charger les dossiers.')
-        }
-      } finally {
-        if (active) setIsLoading(false)
-      }
-    }
-    void getFolders()
-    return () => {
-      active = false
-    }
-  }, [trigger, page, value])
+  const loadPage = useCallback(
+    async (page: number) => {
+      const [folders, count] = await Promise.all([
+        window.api.folder.getRootFolders(page, value),
+        window.api.folder.getFolderCount(value)
+      ])
+      if (!folders.success || !count.success) throw new Error('Chargement impossible')
+      return { items: folders.data, total: count.data }
+    },
+    [value]
+  )
+  const {
+    items: folders,
+    setItems: setFolders,
+    isLoading,
+    page,
+    setPage,
+    totalPages,
+    refresh
+  } = usePaginatedData({
+    loadPage,
+    pageSize: ROOT_FOLDER_PAGE_SIZE,
+    errorMessage: 'Impossible de charger les dossiers.'
+  })
 
   const handleCloseModal = (): void => {
     setShowModal(false)
   }
 
-  const handleTrigger = (): void => {
-    setTrigger((prev) => prev + 1)
+  const handleRefresh = (): void => {
+    refresh()
   }
 
-  const handleEdit = async (folder: Folder | null, title: string): Promise<boolean> => {
+  const handleEdit = async (folder: LibraryFolder | null, title: string): Promise<boolean> => {
     if (!folder) return false
     try {
-      const result = await window.api.folder.editFolderTitle(folder, title)
+      const result = await window.api.folder.renameFolder(folder, title)
       if (!result.success) throw new Error('Modification refusée')
       setFolders((prev) =>
         prev.map((currFolder) =>
@@ -82,13 +71,13 @@ export default function Folders(): React.JSX.Element | null {
     }
   }
 
-  const handleDeleteFolder = async (folder: Folder | null): Promise<void> => {
+  const handleDeleteFolder = async (folder: LibraryFolder | null): Promise<void> => {
     if (!folder) return
     try {
       const result = await window.api.folder.delete(folder)
       if (!result.success) throw new Error('Suppression refusée')
       if (folders.length === 1 && page > 1) setPage((page) => page - 1)
-      else setTrigger((prev) => prev + 1)
+      else refresh()
       handleCloseDeleteModal()
     } catch {
       toast.error('Impossible de supprimer le dossier.')
@@ -102,8 +91,8 @@ export default function Folders(): React.JSX.Element | null {
     setShowEditTitleModal(false)
   }
 
-  const handleSelectFolder = (folder: Folder, purpose: 'delete' | 'edit'): void => {
-    setfolder(folder)
+  const handleSelectFolder = (folder: LibraryFolder, purpose: 'delete' | 'edit'): void => {
+    setFolder(folder)
     if (purpose === 'delete') {
       setShowDeleteModal(true)
     } else {
@@ -118,7 +107,7 @@ export default function Folders(): React.JSX.Element | null {
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>): void => {
     e.preventDefault()
     setPage(1)
-    handleTrigger()
+    handleRefresh()
   }
 
   if (isLoading) return null
@@ -139,7 +128,7 @@ export default function Folders(): React.JSX.Element | null {
           folder={folder}
         />
       )}
-      {showModal && <FolderModal onCloseModal={handleCloseModal} onTrigger={handleTrigger} />}
+      {showModal && <CreateFolderModal onCloseModal={handleCloseModal} onRefresh={handleRefresh} />}
 
       <div>
         <div className="flex items-center justify-between mb-4">
@@ -179,7 +168,7 @@ export default function Folders(): React.JSX.Element | null {
 
         <div className="grid grid-cols-4 gap-x-6 gap-y-8 mb-4">
           {folders.map((folder) => (
-            <FolderItem folder={folder} handleSelectFolder={handleSelectFolder} key={folder.id} />
+            <FolderCard folder={folder} onSelectFolder={handleSelectFolder} key={folder.id} />
           ))}
         </div>
         <Paginate onPageUpdate={handlePageUpdate} page={page} totalPages={totalPages} />

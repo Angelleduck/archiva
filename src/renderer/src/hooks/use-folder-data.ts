@@ -1,21 +1,19 @@
+import { DOCUMENT_PAGE_SIZE, SUBFOLDER_PAGE_SIZE } from '../../../shared/pagination'
 import { useEffect, useState } from 'react'
-import type {
-  FolderDocuments as FolderDocumentsType,
-  Folder as FolderType
-} from 'src/main/services/folder/folder.type'
+import type { LibraryDocument, LibraryFolder } from '../../../shared/folders'
 import toast from 'react-hot-toast'
 
-interface useFolderDataType {
-  folderDocuments: FolderDocumentsType[]
+interface FolderData {
+  folderDocuments: LibraryDocument[]
   documentCount: number
   documentPage: number
   documentTotalPages: number
   setDocumentPage: React.Dispatch<React.SetStateAction<number>>
-  folder: FolderType | undefined
-  subfolders: FolderType[]
-  refetch: () => void
+  folder: LibraryFolder | undefined
+  subfolders: LibraryFolder[]
+  refresh: () => void
   isLoading: boolean
-  setSubfolders: React.Dispatch<React.SetStateAction<FolderType[]>>
+  setSubfolders: React.Dispatch<React.SetStateAction<LibraryFolder[]>>
   page: number
   handlePageUpdate: (page: number) => void
   totalPages: number
@@ -26,14 +24,14 @@ export function useFolderData(
   folderId: string | undefined,
   text: string,
   documentSearch: string
-): useFolderDataType {
-  const [folderDocuments, setFolderDocuments] = useState<FolderDocumentsType[]>([])
+): FolderData {
+  const [folderDocuments, setFolderDocuments] = useState<LibraryDocument[]>([])
   const [documentCount, setDocumentCount] = useState(0)
   const [documentPage, setDocumentPage] = useState(1)
   const [documentTotalPages, setDocumentTotalPages] = useState(0)
-  const [folder, setFolder] = useState<FolderType>()
-  const [subfolders, setSubfolders] = useState<FolderType[]>([])
-  const [trigger, setTrigger] = useState(0)
+  const [folder, setFolder] = useState<LibraryFolder>()
+  const [subfolders, setSubfolders] = useState<LibraryFolder[]>([])
+  const [refreshKey, setRefreshKey] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
 
   const [page, setPage] = useState(1)
@@ -59,8 +57,8 @@ export function useFolderData(
         ) {
           throw new Error('Chargement impossible')
         }
-        const pages = Math.ceil(allPages.data / 11)
-        const documentPages = Math.ceil(documentResult.total / 20)
+        const pages = Math.ceil(allPages.data / SUBFOLDER_PAGE_SIZE)
+        const documentPages = Math.ceil(documentResult.total / DOCUMENT_PAGE_SIZE)
         if (documentPage > Math.max(1, documentPages)) setDocumentPage(Math.max(1, documentPages))
         else {
           setFolderDocuments(documentResult.data)
@@ -90,14 +88,14 @@ export function useFolderData(
     return () => {
       active = false
     }
-  }, [folderId, trigger, page, text, documentPage, documentSearch])
+  }, [folderId, refreshKey, page, text, documentPage, documentSearch])
 
   const handlePageUpdate = (selectedPage: number): void => {
     setPage(selectedPage)
   }
 
-  const refetch = (): void => {
-    setTrigger((prev) => prev + 1)
+  const refresh = (): void => {
+    setRefreshKey((prev) => prev + 1)
   }
 
   return {
@@ -108,7 +106,7 @@ export function useFolderData(
     setDocumentPage,
     folder,
     subfolders,
-    refetch,
+    refresh,
     isLoading,
     setSubfolders,
     page,

@@ -1,32 +1,14 @@
+import { loadTypeScript } from './helpers/load-typescript.mjs'
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import path from 'node:path'
-import Module from 'node:module'
 import { DatabaseSync } from 'node:sqlite'
-import ts from 'typescript'
-import { fileURLToPath } from 'node:url'
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 function loadService(relativePath, db) {
-  const filename = path.join(root, relativePath)
-  const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      esModuleInterop: true
-    }
-  }).outputText
-  const compiled = new Module(filename)
-  compiled.filename = filename
-  compiled.paths = Module._nodeModulePaths(path.dirname(filename))
-  const normalRequire = compiled.require.bind(compiled)
-  compiled.require = (id) =>
-    id === '../../db/database' ? { getInstance: () => ({ db }) } : normalRequire(id)
-  compiled._compile(source, filename)
-  return new compiled.exports.default()
+  const { default: Service } = loadTypeScript(relativePath, {
+    '../../db/database': { getInstance: () => ({ db }) }
+  })
+  return new Service()
 }
 
 function fixture() {
@@ -112,7 +94,7 @@ test('root folders, subfolders, and available documents have deterministic page 
       [23, 22, 21, 35]
     )
     assert.deepEqual(
-      folders.getDocumentsNotInFoler(1, 2, '').data.map(({ id }) => id),
+      folders.getDocumentsNotInFolder(1, 2, '').data.map(({ id }) => id),
       Array.from({ length: 20 }, (_, index) => 22 - index)
     )
   } finally {

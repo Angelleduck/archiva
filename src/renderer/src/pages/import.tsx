@@ -1,24 +1,21 @@
 import { DeleteModal } from '@renderer/components/document/modal/delete'
-import { formatSize } from '@renderer/helper/utils'
+import { formatFileSize } from '@renderer/lib/format'
 import { Download, File, Trash2, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import toast from 'react-hot-toast'
 import { useNavigate, useOutletContext } from 'react-router-dom'
-import type {
-  Document as DocumentType,
-  SelectedFiles
-} from 'src/main/services/document/document.type'
+import type { LibraryDocument, SelectedDocumentFile } from '../../../shared/documents'
 
 export default function Import(): React.JSX.Element {
   const { selectedFiles: documents, setSelectedFiles: setDocuments } = useOutletContext<{
-    selectedFiles: SelectedFiles[]
-    setSelectedFiles: React.Dispatch<React.SetStateAction<SelectedFiles[]>>
+    selectedFiles: SelectedDocumentFile[]
+    setSelectedFiles: React.Dispatch<React.SetStateAction<SelectedDocumentFile[]>>
   }>()
   const navigate = useNavigate()
-  const [files, setFiles] = useState<DocumentType[]>([])
-  const [trigger, setTrigger] = useState(0)
+  const [files, setFiles] = useState<LibraryDocument[]>([])
+  const [refreshKey, setRefreshKey] = useState(0)
   const [showDeleteModal, setShowDeleteModal] = useState(false)
-  const [documentObject, setDocumentObject] = useState<DocumentType>()
+  const [documentObject, setDocumentObject] = useState<LibraryDocument>()
   const [importing, setImporting] = useState(false)
   const [importProgress, setImportProgress] = useState({ done: 0, total: 0 })
 
@@ -37,7 +34,7 @@ export default function Import(): React.JSX.Element {
     return () => {
       active = false
     }
-  }, [trigger])
+  }, [refreshKey])
 
   async function handleSelectFile(): Promise<void> {
     try {
@@ -71,7 +68,7 @@ export default function Import(): React.JSX.Element {
       }
       if (failedTokens.size === 0) toast.success('Documents importés')
       setDocuments((previous) => previous.filter((doc) => failedTokens.has(doc.previewToken)))
-      setTrigger((prev) => prev + 1)
+      setRefreshKey((prev) => prev + 1)
     } finally {
       setImporting(false)
     }
@@ -81,7 +78,7 @@ export default function Import(): React.JSX.Element {
     setDocuments((files) => files.filter((_, index) => idx !== index))
   }
 
-  const handleDeleteFile = async (doc: DocumentType): Promise<boolean> => {
+  const handleDeleteFile = async (doc: LibraryDocument): Promise<boolean> => {
     try {
       const result = await window.api.document.delete(doc)
       if (!result.success) {
@@ -90,7 +87,7 @@ export default function Import(): React.JSX.Element {
       }
       toast.success(result.message || 'Document supprimé.')
       if (result.warning) toast(result.warning, { icon: '⚠️' })
-      setTrigger((prev) => prev + 1)
+      setRefreshKey((prev) => prev + 1)
       return true
     } catch {
       toast.error('Impossible de supprimer ce document.')
@@ -102,7 +99,7 @@ export default function Import(): React.JSX.Element {
     setShowDeleteModal(false)
   }
 
-  const handleDeleteClick = (doc: DocumentType): void => {
+  const handleDeleteClick = (doc: LibraryDocument): void => {
     setDocumentObject(doc)
     setShowDeleteModal(true)
   }
@@ -188,7 +185,7 @@ export default function Import(): React.JSX.Element {
                         {doc.filename}
                       </button>
                       <div className="text-sm text-gray-secondary">
-                        <span>{formatSize(doc.size)}</span>
+                        <span>{formatFileSize(doc.size)}</span>
                       </div>
                     </div>
                     <div

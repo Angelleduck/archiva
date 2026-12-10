@@ -1,4 +1,4 @@
-function formatSize(bytes: number): string {
+function formatFileSize(bytes: number): string {
   // Handle null, undefined, or 0
   if (bytes == null || bytes === 0) {
     return '0 B'
@@ -19,4 +19,4 @@ function formatSize(bytes: number): string {
   }
 }
 
-export { formatSize }
+export { formatFileSize }

@@ -1,10 +1,10 @@
 import { EllipsisVertical, SquarePen, Trash2 } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
-import type { Folder } from 'src/main/services/folder/folder.type'
+import type { LibraryFolder } from '../../../../shared/folders'
 
 interface MenuProps {
-  onSelectFolder: (folder: Folder, purpose: 'delete' | 'edit') => void
-  folder: Folder
+  onSelectFolder: (folder: LibraryFolder, purpose: 'delete' | 'edit') => void
+  folder: LibraryFolder
 }
 
 export function FolderMenu({ onSelectFolder, folder }: MenuProps): React.JSX.Element {

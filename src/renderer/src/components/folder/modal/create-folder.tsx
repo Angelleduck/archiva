@@ -1,14 +1,23 @@
 import { useState, type FormEvent } from 'react'
 import toast from 'react-hot-toast'
-import { validateFolderName } from './folder-name'
+import { validateFolderName } from '../../../../../shared/validation/folder-name'
 
-interface FolderModalProps {
+interface CreateFolderModalProps {
   onCloseModal: () => void
-  onTrigger: () => void
+  onRefresh: () => void
+  parentId?: string
 }
 
-export function FolderModal({ onCloseModal, onTrigger }: FolderModalProps): React.JSX.Element {
+export function CreateFolderModal({
+  onCloseModal,
+  onRefresh,
+  parentId
+}: CreateFolderModalProps): React.JSX.Element {
   const [saving, setSaving] = useState(false)
+  const errorMessage =
+    parentId === undefined
+      ? 'Impossible de créer le dossier.'
+      : 'Impossible de créer le sous-dossier.'
   const handleSubmit = async (e: FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault()
     if (saving) return
@@ -21,15 +30,18 @@ export function FolderModal({ onCloseModal, onTrigger }: FolderModalProps): Reac
     }
     setSaving(true)
     try {
-      const result = await window.api.folder.create(name)
+      const result =
+        parentId === undefined
+          ? await window.api.folder.create(name)
+          : await window.api.folder.createSubfolder(Number(parentId), name)
       if (!result.success) {
-        toast.error('Impossible de créer le dossier.')
+        toast.error(errorMessage)
         return
       }
-      onTrigger()
+      onRefresh()
       onCloseModal()
     } catch {
-      toast.error('Impossible de créer le dossier.')
+      toast.error(errorMessage)
     } finally {
       setSaving(false)
     }

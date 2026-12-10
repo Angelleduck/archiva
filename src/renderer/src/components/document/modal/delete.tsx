@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import type { Document } from 'src/main/services/document/document.type'
+import type { LibraryDocument } from '../../../../../shared/documents'
 
 interface DeleteModalProps {
   onCloseModal: () => void
-  onDelete: (doc: Document) => Promise<boolean>
-  doc: Document
+  onDelete: (doc: LibraryDocument) => Promise<boolean>
+  doc: LibraryDocument
 }
 
 export function DeleteModal({ onCloseModal, onDelete, doc }: DeleteModalProps): React.JSX.Element {

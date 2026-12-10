@@ -1,94 +1,46 @@
+import { usePaginatedData } from '@renderer/hooks/use-paginated-data'
+import { DOCUMENT_PAGE_SIZE } from '../../../shared/pagination'
 import { getColumns } from '@renderer/components/document/columns'
 import { DataTable } from '@renderer/components/document/data-table'
 import { RenameModal } from '@renderer/components/document/modal/rename'
 import { DeleteModal } from '@renderer/components/document/modal/delete'
-// import { DeleteModal } from '@renderer/components/folder/modal/delete'
-// import { EditTitleModal } from '@renderer/components/folder/modal/edit-title'
 import { Paginate } from '@renderer/components/paginate'
 import { Glass } from '@renderer/components/svg/glass'
-import { useEffect, useState } from 'react'
-import type { Document as DocumentType } from 'src/main/services/document/document.type'
+import { useCallback, useState } from 'react'
+import type { LibraryDocument } from '../../../shared/documents'
 import { useDebounce } from 'use-debounce'
 import toast from 'react-hot-toast'
 
 export default function Document(): React.JSX.Element | null {
-  const [documents, setDocuments] = useState<DocumentType[]>([])
-  // const [showDeleteModal, setShowDeleteModal] = useState(false)
-  // const [documentObject, setDocumentObject] = useState({ name: '', id: 0 })
-  const [isLoading, setIsLoading] = useState(true)
-  // const [showEdidtTitleModal, setShowEditTileModal] = useState(false)
-  const [trigger, setTrigger] = useState(0)
-  const [page, setPage] = useState(1)
-  const [totalPages, setTotalPages] = useState(0)
-  const [documentToRename, setDocumentToRename] = useState<DocumentType | null>(null)
-  const [documentToDelete, setDocumentToDelete] = useState<DocumentType | null>(null)
+  const [documentToRename, setDocumentToRename] = useState<LibraryDocument | null>(null)
+  const [documentToDelete, setDocumentToDelete] = useState<LibraryDocument | null>(null)
 
   const [text, setText] = useState('')
   const [value] = useDebounce(text, 400)
 
-  useEffect(() => {
-    let active = true
-    async function getAlldocument(): Promise<void> {
-      try {
-        const [allDocument, allPages] = await Promise.all([
-          window.api.document.getAll(page, value),
-          window.api.document.getDocumentCount(value)
-        ])
-        if (!active) return
-        if (!allDocument.success || !allPages.success) throw new Error('Chargement impossible')
-        const pages = Math.ceil(allPages.data / 20)
-        if (page > Math.max(1, pages)) {
-          setPage(Math.max(1, pages))
-        } else {
-          setDocuments(allDocument.data)
-        }
-        setTotalPages(pages)
-      } catch {
-        if (active) {
-          setDocuments([])
-          setTotalPages(0)
-          toast.error('Impossible de charger les documents.')
-        }
-      } finally {
-        if (active) setIsLoading(false)
-      }
-    }
-    void getAlldocument()
-    return () => {
-      active = false
-    }
-  }, [trigger, page, value])
-
-  // const handleDeleteFile = async (id: number): Promise<void> => {
-  //   // await window.api.document.delete(id)
-
-  //   // if (documents.length === 1 && page > 1) {
-  //   //   setPage((page) => page - 1)
-  //   // } else {
-  //   //   setTrigger((prev) => prev + 1)
-  //   }
-
-  //   handleCloseDeleteModal()
-  // }
-
-  // const handleCloseDeleteModal = (): void => {
-  //   setShowDeleteModal(false)
-  // }
-
-  // const handleCloseEditTitleModal = (): void => {
-  //   setShowEditTileModal(false)
-  // }
-
-  // const handleEdit = async (id: number, title: string): Promise<void> => {
-  //   const result = await window.api.document.editDocumentTitle(id, title)
-
-  //   if (result.success) {
-  //     setDocuments((prev) =>
-  //       prev.map((document) => (document.id === id ? { ...document, filename: title } : document))
-  //     )
-  //   }
-  //   handleCloseEditTitleModal()
-  // }
+  const loadPage = useCallback(
+    async (page: number) => {
+      const [documents, count] = await Promise.all([
+        window.api.document.getAll(page, value),
+        window.api.document.getDocumentCount(value)
+      ])
+      if (!documents.success || !count.success) throw new Error('Chargement impossible')
+      return { items: documents.data, total: count.data }
+    },
+    [value]
+  )
+  const {
+    items: documents,
+    isLoading,
+    page,
+    setPage,
+    totalPages,
+    refresh
+  } = usePaginatedData({
+    loadPage,
+    pageSize: DOCUMENT_PAGE_SIZE,
+    errorMessage: 'Impossible de charger les documents.'
+  })
 
   const handlePageUpdate = (selectedPage: number): void => {
     setPage(selectedPage)
@@ -97,27 +49,27 @@ export default function Document(): React.JSX.Element | null {
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>): void => {
     e.preventDefault()
     setPage(1)
-    setTrigger((prev) => prev + 1)
+    refresh()
   }
 
-  const handleTrigger = (deletedCount = 0): void => {
+  const handleRefresh = (deletedCount = 0): void => {
     if (deletedCount > 0 && documents.length <= deletedCount && page > 1) {
       setPage(page - 1)
     } else {
-      setTrigger((prev) => prev + 1)
+      refresh()
     }
   }
 
   const handleRename = async (id: number, filename: string): Promise<boolean> => {
     try {
-      const result = await window.api.document.editDocumentTitle(id, filename)
+      const result = await window.api.document.renameDocument(id, filename)
       if (!result.success) {
         toast.error(result.message || 'Impossible de renommer ce document.')
         return false
       }
       if (result.message) toast(result.message, { icon: '⚠️' })
       else toast.success('Document renommé.')
-      handleTrigger()
+      handleRefresh()
       return true
     } catch {
       toast.error('Impossible de renommer ce document.')
@@ -125,7 +77,7 @@ export default function Document(): React.JSX.Element | null {
     }
   }
 
-  const handleDelete = async (document: DocumentType): Promise<boolean> => {
+  const handleDelete = async (document: LibraryDocument): Promise<boolean> => {
     try {
       const result = await window.api.document.delete(document)
       if (!result.success) {
@@ -134,7 +86,7 @@ export default function Document(): React.JSX.Element | null {
       }
       toast.success(result.message || 'Document supprimé.')
       if (result.warning) toast(result.warning, { icon: '⚠️' })
-      handleTrigger(1)
+      handleRefresh(1)
       return true
     } catch {
       toast.error('Impossible de supprimer ce document.')
@@ -183,7 +135,7 @@ export default function Document(): React.JSX.Element | null {
             key={`${page}:${value}`}
             columns={getColumns({ onRename: setDocumentToRename, onDelete: setDocumentToDelete })}
             data={documents}
-            onTrigger={handleTrigger}
+            onRefresh={handleRefresh}
           />
         </div>
 

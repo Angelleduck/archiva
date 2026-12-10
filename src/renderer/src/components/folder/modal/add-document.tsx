@@ -1,31 +1,31 @@
 import { Paginate } from '@renderer/components/paginate'
 import { Glass } from '@renderer/components/svg/glass'
-import { useAvailableDocuments } from '@renderer/hooks/useAvailableDocuments'
+import { useAvailableDocuments } from '@renderer/hooks/use-available-documents'
 import { FolderIcon, Plus, X } from 'lucide-react'
 import { useState } from 'react'
-import type { Document as DocumentType } from 'src/main/services/document/document.type'
+import type { LibraryDocument } from '../../../../../shared/documents'
 import toast from 'react-hot-toast'
 
 interface DocumentModalProps {
   onCloseModal: () => void
-  onTrigger: () => void
+  onRefresh: () => void
   folderId: number
 }
 
 export function DocumentModal({
   onCloseModal,
-  onTrigger,
+  onRefresh,
   folderId
 }: DocumentModalProps): React.JSX.Element {
   const [searchTerm, setSearchTerm] = useState('')
-  const { documentsNotInFolder, isLoading, handlePageUpdate, page, totalPages, setPage, refetch } =
+  const { availableDocuments, isLoading, handlePageUpdate, page, totalPages, setPage, refresh } =
     useAvailableDocuments(folderId, searchTerm)
 
   const handleAddDocument = async (documentId: number): Promise<void> => {
     try {
       const result = await window.api.folder.addDocument(folderId, documentId)
       if (!result.success) throw new Error('Ajout refusé')
-      onTrigger()
+      onRefresh()
       onCloseModal()
     } catch {
       toast.error("Impossible d'ajouter ce document.")
@@ -35,7 +35,7 @@ export function DocumentModal({
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>): void => {
     e.preventDefault()
     setPage(1)
-    refetch()
+    refresh()
   }
 
   return (
@@ -70,12 +70,12 @@ export function DocumentModal({
         <div className="mb-4 space-y-2 max-h-100 overflow-y-auto">
           {isLoading ? (
             <p className="text-center text-gray-secondary my-12">Chargement</p>
-          ) : documentsNotInFolder.length === 0 ? (
+          ) : availableDocuments.length === 0 ? (
             <p className="text-center text-gray-secondary my-12">
               Tous vos documents sont déjà dans ce dossier
             </p>
           ) : (
-            documentsNotInFolder.map((doc) => (
+            availableDocuments.map((doc) => (
               <Document key={doc.id} doc={doc} onAdd={handleAddDocument} />
             ))
           )}
@@ -88,7 +88,7 @@ export function DocumentModal({
 }
 
 type Props = {
-  doc: DocumentType
+  doc: LibraryDocument
   onAdd: (id: number) => void
 }
 

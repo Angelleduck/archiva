@@ -1,3 +1,4 @@
+import { IPC_CHANNELS } from '../../shared/ipc-channels'
 import type DocumentService from '../services/document/document.service'
 import { dialog, ipcMain, shell } from 'electron'
 import path from 'node:path'
@@ -5,17 +6,16 @@ import fs from 'node:fs'
 import { randomUUID } from 'node:crypto'
 
 import type {
-  DeleteType,
-  Document,
-  GetAllType,
-  GetRecentType,
-  GetStatsType,
-  ImportDocumentType,
-  SelectedFiles,
-  OpenDocumentType,
-  SelectFile,
-  ViewDocumentType
-} from '../services/document/document.type'
+  DeleteDocumentsResult,
+  LibraryDocument,
+  DocumentListResult,
+  LibraryStatsResult,
+  ImportDocumentsResult,
+  SelectedDocumentFile,
+  OpenDocumentResult,
+  SelectDocumentsResult,
+  PdfViewResult
+} from '../../shared/documents'
 
 const MAX_RANGE_BYTES = 512 * 1024
 const MAX_OPEN_VIEWS = 8
@@ -38,7 +38,7 @@ export function registerDocumentIpc(
     selectedPreviews.clear()
   }
 
-  const openPdf = async (filePath: string, filename: string): Promise<ViewDocumentType> => {
+  const openPdf = async (filePath: string, filename: string): Promise<PdfViewResult> => {
     if (!filename.toLowerCase().endsWith('.pdf')) {
       return { success: false, message: 'Ce document n’est pas un PDF.' }
     }
@@ -70,7 +70,7 @@ export function registerDocumentIpc(
     }
   }
 
-  handle('document:select-files', async (): Promise<SelectFile> => {
+  handle(IPC_CHANNELS.document.selectFile, async (): Promise<SelectDocumentsResult> => {
     const selectionGeneration = generation
     const { canceled, filePaths } = await dialog.showOpenDialog({
       properties: ['openFile', 'multiSelections'],
@@ -90,8 +90,8 @@ export function registerDocumentIpc(
   })
 
   handle(
-    'document:import',
-    async (_event, documents: SelectedFiles[]): Promise<ImportDocumentType> => {
+    IPC_CHANNELS.document.importFile,
+    async (_event, documents: SelectedDocumentFile[]): Promise<ImportDocumentsResult> => {
       const filesNotImported: string[] = []
       if (!Array.isArray(documents) || documents.length > 100) {
         return { filesNotImported: ['Sélection invalide'] }
@@ -113,7 +113,7 @@ export function registerDocumentIpc(
     }
   )
 
-  handle('document:open', async (_event, id: number): Promise<OpenDocumentType> => {
+  handle(IPC_CHANNELS.document.open, async (_event, id: number): Promise<OpenDocumentResult> => {
     try {
       const document = documentService.getById(id)
       if (!document || !fs.existsSync(document.path)) {
@@ -130,13 +130,13 @@ export function registerDocumentIpc(
     }
   })
 
-  handle('document:view', async (_event, id: number): Promise<ViewDocumentType> => {
+  handle(IPC_CHANNELS.document.view, async (_event, id: number): Promise<PdfViewResult> => {
     const document = documentService.getById(id)
     if (!document) return { success: false, message: 'Document introuvable.' }
     return openPdf(document.path, document.filename)
   })
 
-  handle('document:preview', async (_event, token: string): Promise<ViewDocumentType> => {
+  handle(IPC_CHANNELS.document.preview, async (_event, token: string): Promise<PdfViewResult> => {
     const filePath = selectedPreviews.get(token)
     if (!filePath) {
       return { success: false, message: 'Sélection expirée. Sélectionnez de nouveau le PDF.' }
@@ -144,85 +144,94 @@ export function registerDocumentIpc(
     return openPdf(filePath, path.basename(filePath))
   })
 
-  handle('document:read-range', async (_event, viewHandle: string, begin: number, end: number) => {
-    const view = typeof viewHandle === 'string' ? views.get(viewHandle) : undefined
-    if (
-      !view ||
-      !Number.isSafeInteger(begin) ||
-      !Number.isSafeInteger(end) ||
-      begin < 0 ||
-      end <= begin ||
-      end > view.length ||
-      end - begin > MAX_RANGE_BYTES ||
-      activeReads >= MAX_CONCURRENT_READS
-    ) {
-      throw new Error('Plage de lecture PDF invalide.')
-    }
-    activeReads++
-    try {
-      const file = await fs.promises.open(view.filePath, 'r')
-      let data: Buffer
-      try {
-        const before = await file.stat()
-        if (
-          !before.isFile() ||
-          before.size !== view.length ||
-          before.mtimeMs !== view.modified ||
-          before.ino !== view.inode
-        ) {
-          throw new Error('Le fichier PDF a changé. Ouvrez-le de nouveau.')
-        }
-        data = Buffer.allocUnsafe(end - begin)
-        const { bytesRead } = await file.read(data, 0, data.length, begin)
-        const after = await file.stat()
-        if (
-          bytesRead !== data.length ||
-          after.size !== view.length ||
-          after.mtimeMs !== view.modified ||
-          after.ino !== view.inode
-        ) {
-          throw new Error('Le fichier PDF a changé ou la session de lecture a été fermée.')
-        }
-      } finally {
-        await file.close()
+  handle(
+    IPC_CHANNELS.document.readRange,
+    async (_event, viewHandle: string, begin: number, end: number) => {
+      const view = typeof viewHandle === 'string' ? views.get(viewHandle) : undefined
+      if (
+        !view ||
+        !Number.isSafeInteger(begin) ||
+        !Number.isSafeInteger(end) ||
+        begin < 0 ||
+        end <= begin ||
+        end > view.length ||
+        end - begin > MAX_RANGE_BYTES ||
+        activeReads >= MAX_CONCURRENT_READS
+      ) {
+        throw new Error('Plage de lecture PDF invalide.')
       }
-      if (views.get(viewHandle) !== view) throw new Error('La session de lecture a été fermée.')
-      return data
-    } finally {
-      activeReads--
+      activeReads++
+      try {
+        const file = await fs.promises.open(view.filePath, 'r')
+        let data: Buffer
+        try {
+          const before = await file.stat()
+          if (
+            !before.isFile() ||
+            before.size !== view.length ||
+            before.mtimeMs !== view.modified ||
+            before.ino !== view.inode
+          ) {
+            throw new Error('Le fichier PDF a changé. Ouvrez-le de nouveau.')
+          }
+          data = Buffer.allocUnsafe(end - begin)
+          const { bytesRead } = await file.read(data, 0, data.length, begin)
+          const after = await file.stat()
+          if (
+            bytesRead !== data.length ||
+            after.size !== view.length ||
+            after.mtimeMs !== view.modified ||
+            after.ino !== view.inode
+          ) {
+            throw new Error('Le fichier PDF a changé ou la session de lecture a été fermée.')
+          }
+        } finally {
+          await file.close()
+        }
+        if (views.get(viewHandle) !== view) throw new Error('La session de lecture a été fermée.')
+        return data
+      } finally {
+        activeReads--
+      }
     }
-  })
+  )
 
   // Closing a view is safe after logout: it only revokes an opaque handle.
-  localHandle('document:close-view', (_event, viewHandle: string): void => {
+  localHandle(IPC_CHANNELS.document.closeView, (_event, viewHandle: string): void => {
     if (typeof viewHandle === 'string') views.delete(viewHandle)
   })
 
-  handle('document:get-all', (_event, offset: number, text: string): GetAllType => {
-    return documentService.getAll(offset, text)
+  handle(IPC_CHANNELS.document.getAll, (_event, page: number, text: string): DocumentListResult => {
+    return documentService.getAll(page, text)
   })
 
-  handle('document:get-recentFiles', (): GetRecentType => {
+  handle(IPC_CHANNELS.document.getRecent, (): DocumentListResult => {
     return documentService.getRecent()
   })
 
-  handle('document:delete-file', (_event, data: Document[] | Document): Promise<DeleteType> => {
-    if (Array.isArray(data)) {
-      return documentService.deleteMultipleFiles(data)
-    } else {
-      return documentService.deleteSingleFile(data)
+  handle(
+    IPC_CHANNELS.document.delete,
+    (_event, data: LibraryDocument[] | LibraryDocument): Promise<DeleteDocumentsResult> => {
+      if (Array.isArray(data)) {
+        return documentService.deleteMultipleFiles(data)
+      } else {
+        return documentService.deleteSingleFile(data)
+      }
     }
-  })
+  )
 
-  handle('document:get-stats', (): GetStatsType => {
+  handle(IPC_CHANNELS.document.stats, (): LibraryStatsResult => {
     return documentService.getStats()
   })
 
-  handle('document:edit-title', async (_event, folderId: number, title: string) => {
-    return documentService.editDocumentTitle(folderId, title)
-  })
+  handle(
+    IPC_CHANNELS.document.renameDocument,
+    async (_event, documentId: number, filename: string) => {
+      return documentService.renameDocument(documentId, filename)
+    }
+  )
 
-  handle('document:count-all', (_event, text: string) => {
+  handle(IPC_CHANNELS.document.getDocumentCount, (_event, text: string) => {
     return documentService.getAllDocumentCount(text)
   })
   return closeViews

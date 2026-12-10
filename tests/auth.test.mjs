@@ -1,32 +1,8 @@
+import { loadTypeScript } from './helpers/load-typescript.mjs'
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import path from 'node:path'
-import Module from 'node:module'
 import { DatabaseSync } from 'node:sqlite'
-import ts from 'typescript'
-import { fileURLToPath } from 'node:url'
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-
-function loadTypeScript(relativePath, stubs = {}) {
-  const filename = path.join(root, relativePath)
-  const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      esModuleInterop: true
-    }
-  }).outputText
-  const compiled = new Module(filename)
-  compiled.filename = filename
-  compiled.paths = Module._nodeModulePaths(path.dirname(filename))
-  const normalRequire = compiled.require.bind(compiled)
-  compiled.require = (id) => (id in stubs ? stubs[id] : normalRequire(id))
-  compiled._compile(source, filename)
-  return compiled.exports
-}
 
 function fixture() {
   const db = new DatabaseSync(':memory:')

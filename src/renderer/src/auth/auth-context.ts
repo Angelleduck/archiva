@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { AuthResult, AuthStatus } from 'src/main/services/auth/auth.type'
+import type { AuthResult, AuthStatus } from '../../../shared/auth'
 
 export interface AuthContextValue {
   status: AuthStatus

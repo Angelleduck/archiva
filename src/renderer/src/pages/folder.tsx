@@ -1,9 +1,9 @@
 import { DocumentSection } from '@renderer/components/folder/document-section'
 import { DocumentModal } from '@renderer/components/folder/modal/add-document'
-import { SubfolderModal } from '@renderer/components/folder/modal/add-subfolder'
+import { CreateFolderModal } from '@renderer/components/folder/modal/create-folder'
 import { Subfolders } from '@renderer/components/folder/subfolders'
 import { Glass } from '@renderer/components/svg/glass'
-import { useFolderData } from '@renderer/hooks/useFolderData'
+import { useFolderData } from '@renderer/hooks/use-folder-data'
 import { ChevronLeft, FolderIcon } from 'lucide-react'
 import { useState } from 'react'
 import { useDebounce } from 'use-debounce'
@@ -28,7 +28,7 @@ function FolderContent({ id }: { id: string | undefined }): React.JSX.Element | 
     setDocumentPage,
     folder,
     subfolders,
-    refetch,
+    refresh,
     isLoading,
     setSubfolders,
     page,
@@ -46,15 +46,15 @@ function FolderContent({ id }: { id: string | undefined }): React.JSX.Element | 
   const handleCloseFolderModal = (): void => {
     setShowFolderModal(false)
   }
-  const handleTrigger = (): void => {
-    refetch()
+  const handleRefresh = (): void => {
+    refresh()
   }
 
   const handleRemoveDocument = async (folderId: number, documentId: number): Promise<void> => {
     try {
       const result = await window.api.folder.removeDocument(folderId, documentId)
       if (!result.success) throw new Error('Suppression refusée')
-      handleTrigger()
+      handleRefresh()
     } catch {
       toast.error('Impossible de retirer ce document.')
     }
@@ -66,7 +66,7 @@ function FolderContent({ id }: { id: string | undefined }): React.JSX.Element | 
   const handleSubmit = (e: React.SubmitEvent<HTMLFormElement>): void => {
     e.preventDefault()
     setPage(1)
-    refetch()
+    refresh()
   }
 
   if (isLoading) return null
@@ -74,9 +74,9 @@ function FolderContent({ id }: { id: string | undefined }): React.JSX.Element | 
   return (
     <>
       {showFolderModal && id && (
-        <SubfolderModal
+        <CreateFolderModal
           onCloseModal={handleCloseFolderModal}
-          onTrigger={handleTrigger}
+          onRefresh={handleRefresh}
           parentId={id}
         />
       )}
@@ -84,7 +84,7 @@ function FolderContent({ id }: { id: string | undefined }): React.JSX.Element | 
         <DocumentModal
           onCloseModal={handleCloseDocumentModal}
           folderId={Number(id)}
-          onTrigger={handleTrigger}
+          onRefresh={handleRefresh}
         />
       )}
       <div>
@@ -134,7 +134,7 @@ function FolderContent({ id }: { id: string | undefined }): React.JSX.Element | 
           setPage={setPage}
           totalPages={totalPages}
           handlePageUpdate={handlePageUpdate}
-          refetch={refetch}
+          refresh={refresh}
         />
 
         <DocumentSection

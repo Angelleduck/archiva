@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import type { AuthResult, AuthStatus } from 'src/main/services/auth/auth.type'
+import type { AuthResult, AuthStatus } from '../../../shared/auth'
 import { AuthContext } from './auth-context'
 
 export function AuthProvider({ children }: { children: React.ReactNode }): React.JSX.Element {

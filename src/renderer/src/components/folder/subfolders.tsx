@@ -1,23 +1,22 @@
 import { CirclePlus } from 'lucide-react'
 
-import type { Folder, Folder as FolderType } from 'src/main/services/folder/folder.type'
+import type { LibraryFolder } from '../../../../shared/folders'
 import { DeleteModal } from './modal/delete'
 import { useState } from 'react'
 import { EditTitleModal } from './modal/edit-title'
-import { FolderCard } from '../subfolder/folder-card'
-import { useNavigate } from 'react-router-dom'
+import { FolderCard } from './folder-card'
 import { Paginate } from '../paginate'
 import toast from 'react-hot-toast'
 
 interface SubfoldersProps {
-  subfolders: FolderType[]
+  subfolders: LibraryFolder[]
   handleSetShowFolderModal: () => void
-  setSubfolders: React.Dispatch<React.SetStateAction<FolderType[]>>
+  setSubfolders: React.Dispatch<React.SetStateAction<LibraryFolder[]>>
   page: number
   totalPages: number
   setPage: React.Dispatch<React.SetStateAction<number>>
   handlePageUpdate: (arg: number) => void
-  refetch: () => void
+  refresh: () => void
 }
 
 export function Subfolders({
@@ -27,15 +26,15 @@ export function Subfolders({
   page,
   totalPages,
   handlePageUpdate,
-  refetch,
+  refresh,
   setPage
 }: SubfoldersProps): React.JSX.Element {
   const [showDeleteModal, setShowDeleteModal] = useState(false)
   const [showEditTitleModal, setShowEditTitleModal] = useState(false)
-  const [folder, setfolder] = useState<Folder | null>(null)
+  const [folder, setFolder] = useState<LibraryFolder | null>(null)
 
-  const handleSelectFolder = (folder: Folder, purpose: 'delete' | 'edit'): void => {
-    setfolder(folder)
+  const handleSelectFolder = (folder: LibraryFolder, purpose: 'delete' | 'edit'): void => {
+    setFolder(folder)
     if (purpose === 'delete') {
       setShowDeleteModal(true)
     } else {
@@ -43,10 +42,10 @@ export function Subfolders({
     }
   }
 
-  const handleEdit = async (folder: Folder | null, title: string): Promise<boolean> => {
+  const handleEdit = async (folder: LibraryFolder | null, title: string): Promise<boolean> => {
     if (!folder) return false
     try {
-      const result = await window.api.folder.editFolderTitle(folder, title)
+      const result = await window.api.folder.renameFolder(folder, title)
       if (!result.success) throw new Error('Modification refusée')
       setSubfolders((prev) =>
         prev.map((currFolder) =>
@@ -60,13 +59,13 @@ export function Subfolders({
     }
   }
 
-  const handleDeleteFolder = async (folder: Folder | null): Promise<void> => {
+  const handleDeleteFolder = async (folder: LibraryFolder | null): Promise<void> => {
     if (!folder) return
     try {
       const result = await window.api.folder.delete(folder)
       if (!result.success) throw new Error('Suppression refusée')
       if (subfolders.length === 1 && page > 1) setPage((page) => page - 1)
-      else refetch()
+      else refresh()
       handleCloseDeleteModal()
     } catch {
       toast.error('Impossible de supprimer le dossier.')
@@ -79,11 +78,6 @@ export function Subfolders({
     setShowDeleteModal(false)
   }
 
-  const navigate = useNavigate()
-
-  const handleNavigate = (id: number): void => {
-    navigate(`/folders/${id}`)
-  }
   return (
     <>
       {showEditTitleModal && (
@@ -115,8 +109,8 @@ export function Subfolders({
           {subfolders.map((folder) => (
             <FolderCard
               folder={folder}
-              handleSelectFolder={handleSelectFolder}
-              onNavigate={handleNavigate}
+              onSelectFolder={handleSelectFolder}
+              variant="subfolder"
               key={folder.id}
             />
           ))}

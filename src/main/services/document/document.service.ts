@@ -1,34 +1,19 @@
+import { checksum, pathExists } from '../../lib/files'
+import { DOCUMENT_PAGE_SIZE } from '../../../shared/pagination'
 import fs from 'node:fs'
 import path from 'node:path'
-import { createHash, randomUUID } from 'node:crypto'
+import { randomUUID } from 'node:crypto'
 import DatabaseService from '../../db/database'
 import type {
-  AddFileProps,
-  AddFileType,
-  DeleteType,
-  Document,
-  EditDocumentTitleType,
-  GetAllType,
-  GetDocumentCountType,
-  GetRecentType,
-  GetStatsType
-} from './document.type'
-
-function pathExists(file: string): boolean {
-  try {
-    fs.lstatSync(file)
-    return true
-  } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') return false
-    throw error
-  }
-}
-
-async function checksum(file: string): Promise<string> {
-  const hash = createHash('sha256')
-  for await (const chunk of fs.createReadStream(file)) hash.update(chunk)
-  return hash.digest('hex')
-}
+  ImportDocumentInput,
+  ImportFileResult,
+  DeleteDocumentsResult,
+  LibraryDocument,
+  RenameDocumentResult,
+  DocumentListResult,
+  DocumentCountResult,
+  LibraryStatsResult
+} from '../../../shared/documents'
 
 function validPdfName(filename: unknown): filename is string {
   return (
@@ -54,7 +39,7 @@ class DocumentService {
     for (const warning of this.recoverPendingDeletes()) console.error(warning)
   }
 
-  async addFile(data: AddFileProps): Promise<AddFileType> {
+  async addFile(data: ImportDocumentInput): Promise<ImportFileResult> {
     if (!this.dbService.beginMutation()) return { success: false }
     let stagedPath: string | undefined
     let storedPath: string | undefined
@@ -96,9 +81,9 @@ class DocumentService {
     }
   }
 
-  getAll(arg: number, text: string): GetAllType {
-    const page = Math.max(1, arg)
-    const offset = 20 * (page - 1)
+  getAll(requestedPage: number, text: string): DocumentListResult {
+    const page = Math.max(1, requestedPage)
+    const offset = DOCUMENT_PAGE_SIZE * (page - 1)
 
     try {
       let query = `SELECT * FROM documents`
@@ -109,10 +94,10 @@ class DocumentService {
         params.push(`%${text}%`)
       }
 
-      query += ` ORDER BY id DESC LIMIT 20 OFFSET ?`
+      query += ` ORDER BY id DESC LIMIT ${DOCUMENT_PAGE_SIZE} OFFSET ?`
       params.push(offset)
 
-      const stmt = this.dbService.db.prepare<(string | number)[], Document>(query)
+      const stmt = this.dbService.db.prepare<(string | number)[], LibraryDocument>(query)
       const rows = stmt.all(...params)
 
       return { success: true, data: rows }
@@ -121,9 +106,9 @@ class DocumentService {
     }
   }
 
-  getRecent(): GetRecentType {
+  getRecent(): DocumentListResult {
     try {
-      const stmt = this.dbService.db.prepare<[], Document>(`
+      const stmt = this.dbService.db.prepare<[], LibraryDocument>(`
         SELECT * FROM documents
         ORDER BY id DESC
         LIMIT 5
@@ -135,10 +120,10 @@ class DocumentService {
     }
   }
 
-  getById(id: number): Document | undefined {
+  getById(id: number): LibraryDocument | undefined {
     if (!Number.isSafeInteger(id) || id <= 0) return undefined
     return this.dbService.db.prepare('SELECT * FROM documents WHERE id = ?').get(id) as
-      Document | undefined
+      LibraryDocument | undefined
   }
 
   private recoverPendingDeletes(): string[] {
@@ -170,7 +155,7 @@ class DocumentService {
     return warnings
   }
 
-  private deleteFiles(documents: Document[]): DeleteType {
+  private deleteFiles(documents: LibraryDocument[]): DeleteDocumentsResult {
     if (!this.dbService.beginMutation()) {
       return { success: false, message: 'Un déplacement des documents est en cours.' }
     }
@@ -186,12 +171,12 @@ class DocumentService {
       }
       const select = db.prepare('SELECT id, filename, path FROM documents WHERE id = ?')
       const rows = ids.map(
-        (id) => select.get(id) as Pick<Document, 'id' | 'filename' | 'path'> | undefined
+        (id) => select.get(id) as Pick<LibraryDocument, 'id' | 'filename' | 'path'> | undefined
       )
       if (rows.some((row) => !row)) {
         return { success: false, message: 'Un document sélectionné est introuvable.' }
       }
-      const entries = rows as Pick<Document, 'id' | 'filename' | 'path'>[]
+      const entries = rows as Pick<LibraryDocument, 'id' | 'filename' | 'path'>[]
       const staged: { id: number; original: string; temporary: string }[] = []
       let missing = 0
 
@@ -282,19 +267,15 @@ class DocumentService {
     }
   }
 
-  async delete(data: Document): Promise<DeleteType> {
-    return this.deleteFiles([data])
-  }
-
-  async deleteMultipleFiles(datas: Document[]): Promise<DeleteType> {
+  async deleteMultipleFiles(datas: LibraryDocument[]): Promise<DeleteDocumentsResult> {
     return this.deleteFiles(datas)
   }
 
-  async deleteSingleFile(data: Document): Promise<DeleteType> {
+  async deleteSingleFile(data: LibraryDocument): Promise<DeleteDocumentsResult> {
     return this.deleteFiles([data])
   }
 
-  editDocumentTitle(id: number, title: string): EditDocumentTitleType {
+  renameDocument(id: number, title: string): RenameDocumentResult {
     if (!this.dbService.beginMutation()) {
       return { success: false, message: 'Un déplacement des documents est en cours.' }
     }
@@ -404,7 +385,7 @@ class DocumentService {
     }
   }
 
-  getAllDocumentCount(text?: string): GetDocumentCountType {
+  getAllDocumentCount(text?: string): DocumentCountResult {
     try {
       let query = `SELECT count(*) as total_file FROM documents`
       const params: string[] = []
@@ -423,7 +404,7 @@ class DocumentService {
     }
   }
 
-  getStats(): GetStatsType {
+  getStats(): LibraryStatsResult {
     try {
       const stmtFile = this.dbService.db.prepare(`
         SELECT count(*) as total_file FROM documents;

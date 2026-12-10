@@ -1,19 +1,19 @@
+import {
+  DOCUMENT_PAGE_SIZE,
+  ROOT_FOLDER_PAGE_SIZE,
+  SUBFOLDER_PAGE_SIZE
+} from '../../../shared/pagination'
 import DatabaseService from '../../db/database'
 import type {
-  AddDocumentType,
-  CreateFolderType,
-  CreateSubfolderType,
-  DeleteFolderType,
-  EditFolderTitleType,
-  Folder,
-  FolderDocuments,
-  GetDocumentsNotInFolderType,
-  GetFolderCountType,
-  GetFolderDocumentsType,
-  GetFoldersType,
-  GetFolderType,
-  RemoveDocumentType
-} from './folder.type'
+  FolderMutationResult,
+  LibraryFolder,
+  LibraryDocument,
+  AvailableDocumentsResult,
+  FolderCountResult,
+  FolderDocumentsResult,
+  FolderListResult,
+  FolderResult
+} from '../../../shared/folders'
 
 class FolderService {
   private dbService: DatabaseService
@@ -22,7 +22,7 @@ class FolderService {
     this.dbService = DatabaseService.getInstance()
   }
 
-  createFolder(name: string): CreateFolderType {
+  createFolder(name: string): FolderMutationResult {
     try {
       const stmt = this.dbService.db.prepare(`
         INSERT INTO folders(name)
@@ -35,7 +35,7 @@ class FolderService {
     }
   }
 
-  createSubfolder(parentId: number, name: string): CreateSubfolderType {
+  createSubfolder(parentId: number, name: string): FolderMutationResult {
     try {
       const stmt = this.dbService.db.prepare(`
         INSERT INTO folders(parent_id,name)
@@ -48,9 +48,9 @@ class FolderService {
     }
   }
 
-  getRootFolders(arg: number, text: string): GetFoldersType {
-    const page = Math.max(1, arg)
-    const offset = 16 * (page - 1)
+  getRootFolders(requestedPage: number, text: string): FolderListResult {
+    const page = Math.max(1, requestedPage)
+    const offset = ROOT_FOLDER_PAGE_SIZE * (page - 1)
     try {
       let query = `
         SELECT
@@ -65,9 +65,9 @@ class FolderService {
         query += ` AND name like ?`
         params.push(`%${text}%`)
       }
-      query += ` ORDER BY id DESC LIMIT 16 OFFSET ?`
+      query += ` ORDER BY id DESC LIMIT ${ROOT_FOLDER_PAGE_SIZE} OFFSET ?`
       params.push(offset)
-      const stmt = this.dbService.db.prepare<(number | string)[], Folder>(query)
+      const stmt = this.dbService.db.prepare<(number | string)[], LibraryFolder>(query)
       const rows = stmt.all(...params)
       return { success: true, data: rows }
     } catch {
@@ -75,9 +75,9 @@ class FolderService {
     }
   }
 
-  getFolder(id: string): GetFolderType {
+  getFolder(id: string): FolderResult {
     try {
-      const stmt = this.dbService.db.prepare<string, Folder>(`
+      const stmt = this.dbService.db.prepare<string, LibraryFolder>(`
         SELECT
           id,
           name,
@@ -92,9 +92,9 @@ class FolderService {
     }
   }
 
-  getSubfolders(id: string, arg = 1, text: string): GetFoldersType {
-    const page = Math.max(1, arg)
-    const offset = 11 * (page - 1)
+  getSubfolders(id: string, requestedPage = 1, text: string): FolderListResult {
+    const page = Math.max(1, requestedPage)
+    const offset = SUBFOLDER_PAGE_SIZE * (page - 1)
 
     try {
       let query = `
@@ -114,10 +114,10 @@ class FolderService {
 
       query += `
       ORDER BY created_at DESC, id DESC
-      LIMIT 11 OFFSET ?
+      LIMIT ${SUBFOLDER_PAGE_SIZE} OFFSET ?
       `
       params.push(offset)
-      const stmt = this.dbService.db.prepare<(string | number)[], Folder>(query)
+      const stmt = this.dbService.db.prepare<(string | number)[], LibraryFolder>(query)
       const rows = stmt.all(...params)
 
       return { success: true, data: rows }
@@ -126,7 +126,7 @@ class FolderService {
     }
   }
 
-  getFolderDocuments(id: string, page = 1, text = ''): GetFolderDocumentsType {
+  getFolderDocuments(id: string, page = 1, text = ''): FolderDocumentsResult {
     try {
       const search = `%${text}%`
       const total = this.dbService.db
@@ -138,7 +138,7 @@ class FolderService {
       `
         )
         .get(id, search) as { total: number }
-      const stmt = this.dbService.db.prepare<unknown[], FolderDocuments>(`
+      const stmt = this.dbService.db.prepare<unknown[], LibraryDocument>(`
         SELECT
           d.id,
           d.filename,
@@ -149,19 +149,23 @@ class FolderService {
         INNER JOIN document_folders df
           ON d.id = df.document_id
         WHERE df.folder_id = ? AND d.filename LIKE ?
-        ORDER BY d.id DESC LIMIT 20 OFFSET ?;
+        ORDER BY d.id DESC LIMIT ${DOCUMENT_PAGE_SIZE} OFFSET ?;
       `)
-      const rows = stmt.all(id, search, 20 * (Math.max(1, page) - 1))
+      const rows = stmt.all(id, search, DOCUMENT_PAGE_SIZE * (Math.max(1, page) - 1))
       return { success: true, data: rows, total: total.total }
     } catch {
       return { success: false }
     }
   }
 
-  getDocumentsNotInFoler(folderId: number, arg: number, text: string): GetDocumentsNotInFolderType {
+  getDocumentsNotInFolder(
+    folderId: number,
+    requestedPage: number,
+    text: string
+  ): AvailableDocumentsResult {
     try {
-      const page = Math.max(1, arg)
-      const offset = 20 * (page - 1)
+      const page = Math.max(1, requestedPage)
+      const offset = DOCUMENT_PAGE_SIZE * (page - 1)
 
       let query = `
         SELECT d.*
@@ -178,9 +182,9 @@ class FolderService {
         params.push(`%${text}%`)
       }
 
-      query += ` ORDER BY d.id DESC LIMIT 20 OFFSET ?`
+      query += ` ORDER BY d.id DESC LIMIT ${DOCUMENT_PAGE_SIZE} OFFSET ?`
       params.push(offset)
-      const stmt = this.dbService.db.prepare<(number | string)[], FolderDocuments>(query)
+      const stmt = this.dbService.db.prepare<(number | string)[], LibraryDocument>(query)
       const rows = stmt.all(...params)
       return { success: true, data: rows }
     } catch {
@@ -188,7 +192,7 @@ class FolderService {
     }
   }
 
-  deleteFolder(data: Folder): DeleteFolderType {
+  deleteFolder(data: LibraryFolder): FolderMutationResult {
     try {
       const stmt = this.dbService.db.prepare(`
         DELETE FROM folders
@@ -200,7 +204,7 @@ class FolderService {
       return { success: false }
     }
   }
-  editFolderTitle(folder: Folder, title: string): EditFolderTitleType {
+  renameFolder(folder: LibraryFolder, title: string): FolderMutationResult {
     try {
       const stmt = this.dbService.db.prepare(`
         UPDATE folders
@@ -214,7 +218,7 @@ class FolderService {
     }
   }
 
-  addDocument(folderId: number, documentId: number): AddDocumentType {
+  addDocument(folderId: number, documentId: number): FolderMutationResult {
     try {
       const stmt = this.dbService.db.prepare(`
         INSERT INTO document_folders(folder_id,document_id)
@@ -228,7 +232,7 @@ class FolderService {
     }
   }
 
-  removeDocument(folderId: number, documentId: number): RemoveDocumentType {
+  removeDocument(folderId: number, documentId: number): FolderMutationResult {
     try {
       const stmt = this.dbService.db.prepare(`
         DELETE FROM document_folders
@@ -241,7 +245,7 @@ class FolderService {
     }
   }
 
-  getAllFolderCount(searchText: string): GetFolderCountType {
+  getAllFolderCount(searchText: string): FolderCountResult {
     try {
       let query = `
         SELECT count(*) as total_folder FROM folders
@@ -262,7 +266,7 @@ class FolderService {
     }
   }
 
-  getAllSubFolderCount(parentFolderId: number, text: string): GetFolderCountType {
+  getAllSubFolderCount(parentFolderId: number, text: string): FolderCountResult {
     try {
       let query = `
       SELECT COUNT(*) as total_folder
@@ -285,7 +289,7 @@ class FolderService {
     }
   }
 
-  countDocumentsNotInFoler(id: number, text: string): GetFolderCountType {
+  countDocumentsNotInFolder(id: number, text: string): FolderCountResult {
     try {
       let query = `
       SELECT COUNT(d.id) AS total_document

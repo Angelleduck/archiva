@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import toast from 'react-hot-toast'
-import type { Document } from 'src/main/services/document/document.type'
-import { validateRenameFilename } from './rename-filename'
+import type { LibraryDocument } from '../../../../../shared/documents'
+import { validateRenameFilename } from '../../../../../shared/validation/rename-filename'
 
 interface RenameModalProps {
-  document: Document
+  document: LibraryDocument
   onClose: () => void
   onRename: (id: number, filename: string) => Promise<boolean>
 }

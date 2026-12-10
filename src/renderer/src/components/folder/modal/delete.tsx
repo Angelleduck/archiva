@@ -1,9 +1,9 @@
-import { Folder } from 'src/main/services/folder/folder.type'
+import type { LibraryFolder } from '../../../../../shared/folders'
 
 interface DeleteModalProps {
   onCloseModal: () => void
-  onDelete: (folder: Folder | null) => Promise<void>
-  folder: Folder | null
+  onDelete: (folder: LibraryFolder | null) => Promise<void>
+  folder: LibraryFolder | null
 }
 
 export function DeleteModal({

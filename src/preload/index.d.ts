@@ -1,4 +1,4 @@
-import type { AppApi } from './api.type'
+import type { AppApi } from '../shared/api'
 
 declare global {
   interface Window {

@@ -8,17 +8,17 @@ import {
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '../ui/table'
 import { useState } from 'react'
 import { Button } from '../ui/button'
-import type { Document } from 'src/main/services/document/document.type'
+import type { LibraryDocument } from '../../../../shared/documents'
 import toast from 'react-hot-toast'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from '../ui/dialog'
 
 interface DataTableProps {
-  columns: ColumnDef<Document>[]
-  data: Document[]
-  onTrigger: (deletedCount?: number) => void
+  columns: ColumnDef<LibraryDocument>[]
+  data: LibraryDocument[]
+  onRefresh: (deletedCount?: number) => void
 }
 
-export function DataTable({ columns, data, onTrigger }: DataTableProps): React.JSX.Element {
+export function DataTable({ columns, data, onRefresh }: DataTableProps): React.JSX.Element {
   const [rowSelection, setRowSelection] = useState({})
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -52,7 +52,7 @@ export function DataTable({ columns, data, onTrigger }: DataTableProps): React.J
       toast.success(result.message || 'Documents supprimés.')
       if (result.warning) toast(result.warning, { icon: '⚠️' })
       setConfirmDelete(false)
-      onTrigger(selectedRows.length)
+      onRefresh(selectedRows.length)
       setRowSelection({})
     } catch {
       toast.error('Impossible de supprimer les documents.')

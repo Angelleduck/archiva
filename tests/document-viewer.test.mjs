@@ -1,31 +1,13 @@
+import { loadTypeScript } from './helpers/load-typescript.mjs'
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
 import os from 'node:os'
-import Module from 'node:module'
-import ts from 'typescript'
-import { fileURLToPath } from 'node:url'
-
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 function loadIpc(electron) {
-  const filename = path.join(root, 'src/main/ipc/document.ipc.ts')
-  const source = ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: {
-      module: ts.ModuleKind.CommonJS,
-      target: ts.ScriptTarget.ES2022,
-      esModuleInterop: true
-    }
-  }).outputText
-  const compiled = new Module(filename)
-  compiled.filename = filename
-  compiled.paths = Module._nodeModulePaths(path.dirname(filename))
-  const requireModule = compiled.require.bind(compiled)
-  compiled.require = (id) => (id === 'electron' ? electron : requireModule(id))
-  compiled._compile(source, filename)
-  return compiled.exports.registerDocumentIpc
+  return loadTypeScript('src/main/ipc/document.ipc.ts', { electron }).registerDocumentIpc
 }
 
 test('PDF preview reads only documents found by ID or selected by the dialog', async (t) => {

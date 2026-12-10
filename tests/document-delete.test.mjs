@@ -1,29 +1,14 @@
+import { loadTypeScript } from './helpers/load-typescript.mjs'
+import os from 'node:os'
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import Module from 'node:module'
 import { DatabaseSync } from 'node:sqlite'
-import ts from 'typescript'
-import { fileURLToPath } from 'node:url'
-
-const sourceFile = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../src/main/services/document/document.service.ts'
-)
-const source = ts.transpileModule(fs.readFileSync(sourceFile, 'utf8'), {
-  compilerOptions: {
-    module: ts.ModuleKind.CommonJS,
-    target: ts.ScriptTarget.ES2022,
-    esModuleInterop: true
-  }
-}).outputText
 
 function fixture() {
-  const folder = fs.mkdtempSync(
-    path.join(process.env.LOCALAPPDATA || process.cwd(), 'Temp', 'opencode', 'archiva-delete-')
-  )
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'archiva-delete-'))
   const db = new DatabaseSync(':memory:')
   db.exec(`
     PRAGMA foreign_keys = ON;
@@ -69,14 +54,9 @@ function fixture() {
       this.mutations--
     }
   }
-  const compiled = new Module(sourceFile)
-  compiled.filename = sourceFile
-  compiled.paths = Module._nodeModulePaths(path.dirname(sourceFile))
-  const normalRequire = compiled.require.bind(compiled)
-  compiled.require = (id) =>
-    id === '../../db/database' ? { getInstance: () => dbService } : normalRequire(id)
-  compiled._compile(source, sourceFile)
-  const Service = compiled.exports.default
+  const { default: Service } = loadTypeScript('src/main/services/document/document.service.ts', {
+    '../../db/database': { getInstance: () => dbService }
+  })
 
   return {
     folder,

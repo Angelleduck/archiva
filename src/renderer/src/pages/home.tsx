@@ -2,8 +2,8 @@ import { DataTable } from '@renderer/components/document/data-table'
 import { getColumns } from '@renderer/components/document/columns'
 
 import { useEffect, useState } from 'react'
-import { formatSize } from '@renderer/helper/utils'
-import type { Document as DocumentType } from 'src/main/services/document/document.type'
+import { formatFileSize } from '@renderer/lib/format'
+import type { LibraryDocument } from '../../../shared/documents'
 import toast from 'react-hot-toast'
 
 export default function Home(): React.JSX.Element | null {
@@ -13,13 +13,13 @@ export default function Home(): React.JSX.Element | null {
     storageUsed: 0
   })
 
-  const [documents, setDocuments] = useState<DocumentType[]>([])
+  const [documents, setDocuments] = useState<LibraryDocument[]>([])
   const [isLoading, setIsLoading] = useState(true)
-  const [trigger, setTrigger] = useState(0)
+  const [refreshKey, setRefreshKey] = useState(0)
 
   useEffect(() => {
     let active = true
-    async function getAlldocument(): Promise<void> {
+    async function loadDocuments(): Promise<void> {
       try {
         const result = await window.api.document.getRecent()
         if (active && result.success) setDocuments(result.data)
@@ -30,11 +30,11 @@ export default function Home(): React.JSX.Element | null {
         if (active) setIsLoading(false)
       }
     }
-    void getAlldocument()
+    void loadDocuments()
     return () => {
       active = false
     }
-  }, [trigger])
+  }, [refreshKey])
 
   useEffect(() => {
     let active = true
@@ -58,13 +58,12 @@ export default function Home(): React.JSX.Element | null {
     }
   }, [])
 
-  const handleTrigger = (): void => {
-    setTrigger((prev) => prev + 1)
+  const handleRefresh = (): void => {
+    setRefreshKey((prev) => prev + 1)
   }
 
   if (isLoading) return null
 
-  // <StatsCard />
   return (
     <>
       <div className="grid lg:grid-cols-4 grid-cols-1 gap-4 mb-10">
@@ -77,7 +76,7 @@ export default function Home(): React.JSX.Element | null {
           <span>documents</span>
         </div>
         <div className="flex gap-2 items-center border rounded-md px-6 py-4">
-          <span className="font-light text-2xl">{formatSize(stats.storageUsed)}</span>
+          <span className="font-light text-2xl">{formatFileSize(stats.storageUsed)}</span>
           <span>total size</span>
         </div>
       </div>
@@ -87,7 +86,7 @@ export default function Home(): React.JSX.Element | null {
         <DataTable
           columns={getColumns({ selectable: false })}
           data={documents}
-          onTrigger={handleTrigger}
+          onRefresh={handleRefresh}
         />
       </div>
     </>

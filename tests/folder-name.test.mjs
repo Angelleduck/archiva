@@ -1,25 +1,8 @@
+import { loadTypeScript } from './helpers/load-typescript.mjs'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import fs from 'node:fs'
-import path from 'node:path'
-import Module from 'node:module'
-import ts from 'typescript'
-import { fileURLToPath } from 'node:url'
 
-const filename = path.resolve(
-  path.dirname(fileURLToPath(import.meta.url)),
-  '../src/renderer/src/components/folder/modal/folder-name.ts'
-)
-const compiled = new Module(filename)
-compiled.filename = filename
-compiled.paths = Module._nodeModulePaths(path.dirname(filename))
-compiled._compile(
-  ts.transpileModule(fs.readFileSync(filename, 'utf8'), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS }
-  }).outputText,
-  filename
-)
-const { validateFolderName } = compiled.exports
+const { validateFolderName } = loadTypeScript('src/shared/validation/folder-name.ts')
 
 test('folder names are trimmed before validating their length', () => {
   assert.deepEqual(validateFolderName('  Références  '), { name: 'Références' })

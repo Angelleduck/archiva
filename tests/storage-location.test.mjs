@@ -1,22 +1,11 @@
+import { loadTypeScript } from './helpers/load-typescript.mjs'
+import os from 'node:os'
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import path from 'node:path'
-import Module from 'node:module'
 import { DatabaseSync } from 'node:sqlite'
-import ts from 'typescript'
-import { fileURLToPath } from 'node:url'
-
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const sourceFile = path.resolve(__dirname, '../src/main/services/store/store.service.ts')
-const source = ts.transpileModule(fs.readFileSync(sourceFile, 'utf8'), {
-  compilerOptions: {
-    module: ts.ModuleKind.CommonJS,
-    target: ts.ScriptTarget.ES2022,
-    esModuleInterop: true
-  }
-}).outputText
 
 function createService(db, preferences, documentsDir) {
   const dbService = {
@@ -30,24 +19,16 @@ function createService(db, preferences, documentsDir) {
       return true
     }
   }
-  const compiled = new Module(sourceFile)
-  compiled.filename = sourceFile
-  compiled.paths = Module._nodeModulePaths(path.dirname(sourceFile))
-  const normalRequire = compiled.require.bind(compiled)
-  compiled.require = (id) => {
-    if (id === '../../db/database') return { getInstance: () => dbService }
-    if (id === '../../store/store') return preferences
-    if (id === 'electron') return { dialog: {} }
-    return normalRequire(id)
-  }
-  compiled._compile(source, sourceFile)
-  return { service: new compiled.exports.default(), dbService }
+  const { default: Service } = loadTypeScript('src/main/services/store/store.service.ts', {
+    '../../db/database': { getInstance: () => dbService },
+    '../../store/store': preferences,
+    electron: { dialog: {} }
+  })
+  return { service: new Service(), dbService }
 }
 
 function fixture() {
-  const base = fs.mkdtempSync(
-    path.join(process.env.LOCALAPPDATA || process.cwd(), 'Temp', 'opencode', 'archiva-test-')
-  )
+  const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'archiva-test-')))
   const original = path.join(base, 'old')
   const target = path.join(base, 'new')
   fs.mkdirSync(original)

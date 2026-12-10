@@ -1,73 +1,73 @@
+import { IPC_CHANNELS } from '../shared/ipc-channels'
 import { contextBridge, ipcRenderer } from 'electron'
-import type { Document, SelectedFiles } from '../main/services/document/document.type'
-import type { Folder } from '../main/services/folder/folder.type'
-import type { AppApi } from './api.type'
+import type { LibraryDocument, SelectedDocumentFile } from '../shared/documents'
+import type { LibraryFolder } from '../shared/folders'
+import type { AppApi } from '../shared/api'
 
 // Custom APIs for renderer
 const api = {
   auth: {
-    status: () => ipcRenderer.invoke('auth:status'),
+    status: () => ipcRenderer.invoke(IPC_CHANNELS.auth.status),
     register: (username: string, password: string) =>
-      ipcRenderer.invoke('auth:register', username, password),
+      ipcRenderer.invoke(IPC_CHANNELS.auth.register, username, password),
     login: (username: string, password: string) =>
-      ipcRenderer.invoke('auth:login', username, password),
-    logout: () => ipcRenderer.invoke('auth:logout')
+      ipcRenderer.invoke(IPC_CHANNELS.auth.login, username, password),
+    logout: () => ipcRenderer.invoke(IPC_CHANNELS.auth.logout)
   },
-  //=========================== Documents ============================//
   document: {
-    selectFile: () => ipcRenderer.invoke('document:select-files'),
-    importFile: (documents: SelectedFiles[]) =>
+    selectFile: () => ipcRenderer.invoke(IPC_CHANNELS.document.selectFile),
+    importFile: (documents: SelectedDocumentFile[]) =>
       ipcRenderer.invoke(
-        'document:import',
+        IPC_CHANNELS.document.importFile,
         documents.map(({ previewToken }) => ({ previewToken }))
       ),
-    getAll: (page: number, text: string) => ipcRenderer.invoke('document:get-all', page, text),
-    getRecent: () => ipcRenderer.invoke('document:get-recentFiles'),
-    open: (id: number) => ipcRenderer.invoke('document:open', id),
-    view: (id: number) => ipcRenderer.invoke('document:view', id),
-    preview: (token: string) => ipcRenderer.invoke('document:preview', token),
+    getAll: (page: number, text: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.document.getAll, page, text),
+    getRecent: () => ipcRenderer.invoke(IPC_CHANNELS.document.getRecent),
+    open: (id: number) => ipcRenderer.invoke(IPC_CHANNELS.document.open, id),
+    view: (id: number) => ipcRenderer.invoke(IPC_CHANNELS.document.view, id),
+    preview: (token: string) => ipcRenderer.invoke(IPC_CHANNELS.document.preview, token),
     readRange: (handle: string, begin: number, end: number) =>
-      ipcRenderer.invoke('document:read-range', handle, begin, end),
-    closeView: (handle: string) => ipcRenderer.invoke('document:close-view', handle),
-    delete: (data: Document[] | Document) => ipcRenderer.invoke('document:delete-file', data),
-    stats: () => ipcRenderer.invoke('document:get-stats'),
-    editDocumentTitle: (id: number, title: string) =>
-      ipcRenderer.invoke('document:edit-title', id, title),
-    getDocumentCount: (text: string) => ipcRenderer.invoke('document:count-all', text)
+      ipcRenderer.invoke(IPC_CHANNELS.document.readRange, handle, begin, end),
+    closeView: (handle: string) => ipcRenderer.invoke(IPC_CHANNELS.document.closeView, handle),
+    delete: (data: LibraryDocument[] | LibraryDocument) =>
+      ipcRenderer.invoke(IPC_CHANNELS.document.delete, data),
+    stats: () => ipcRenderer.invoke(IPC_CHANNELS.document.stats),
+    renameDocument: (id: number, title: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.document.renameDocument, id, title),
+    getDocumentCount: (text: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.document.getDocumentCount, text)
   },
-
-  //=========================== Folders ============================//
   folder: {
     getRootFolders: (page: number, text: string) =>
-      ipcRenderer.invoke('folder:get-rootFolders', page, text),
-    get: (id: string) => ipcRenderer.invoke('folder:get', id),
+      ipcRenderer.invoke(IPC_CHANNELS.folder.getRootFolders, page, text),
+    get: (id: string) => ipcRenderer.invoke(IPC_CHANNELS.folder.get, id),
     getSubfolders: (id: string, page: number, text: string) =>
-      ipcRenderer.invoke('folder:getSubfolders', id, page, text),
+      ipcRenderer.invoke(IPC_CHANNELS.folder.getSubfolders, id, page, text),
     getDocuments: (id: string, page: number, text: string) =>
-      ipcRenderer.invoke('folder:get-document', id, page, text),
-    editFolderTitle: (folder: Folder, title: string) =>
-      ipcRenderer.invoke('folder:edit-title', folder, title),
-    create: (name: string) => ipcRenderer.invoke('folder:create', name),
+      ipcRenderer.invoke(IPC_CHANNELS.folder.getDocuments, id, page, text),
+    renameFolder: (folder: LibraryFolder, title: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.folder.renameFolder, folder, title),
+    create: (name: string) => ipcRenderer.invoke(IPC_CHANNELS.folder.create, name),
     createSubfolder: (parentId: number, name: string) =>
-      ipcRenderer.invoke('folder:create-subfolder', parentId, name),
-    delete: (id: Folder) => ipcRenderer.invoke('folder:delete', id),
+      ipcRenderer.invoke(IPC_CHANNELS.folder.createSubfolder, parentId, name),
+    delete: (folder: LibraryFolder) => ipcRenderer.invoke(IPC_CHANNELS.folder.delete, folder),
     addDocument: (folderId: number, documentId: number) =>
-      ipcRenderer.invoke('folder:add-document', folderId, documentId),
+      ipcRenderer.invoke(IPC_CHANNELS.folder.addDocument, folderId, documentId),
     removeDocument: (folderId: number, documentId: number) =>
-      ipcRenderer.invoke('folder:remove-document', folderId, documentId),
-    getFolderCount: (text: string) => ipcRenderer.invoke('folder:count-all', text),
+      ipcRenderer.invoke(IPC_CHANNELS.folder.removeDocument, folderId, documentId),
+    getFolderCount: (text: string) => ipcRenderer.invoke(IPC_CHANNELS.folder.getFolderCount, text),
     getSubfolderCount: (parentFolderId: number, text: string) =>
-      ipcRenderer.invoke('folder:subfolder-CountAll', parentFolderId, text),
-    getDocumentsNotInFolder: (id: number, arg: number, text: string) =>
-      ipcRenderer.invoke('folder:get-documentNotInFolder', id, arg, text),
+      ipcRenderer.invoke(IPC_CHANNELS.folder.getSubfolderCount, parentFolderId, text),
+    getDocumentsNotInFolder: (folderId: number, page: number, text: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.folder.getDocumentsNotInFolder, folderId, page, text),
 
-    countDocumentNotInFolder: (id: number, text: string) =>
-      ipcRenderer.invoke('folder:countDocumentNotInFolder', id, text)
+    countDocumentsNotInFolder: (id: number, text: string) =>
+      ipcRenderer.invoke(IPC_CHANNELS.folder.countDocumentsNotInFolder, id, text)
   },
-  //====================================Store=================================//
   store: {
-    get: () => ipcRenderer.invoke('store:get'),
-    update: () => ipcRenderer.invoke('store:update')
+    get: () => ipcRenderer.invoke(IPC_CHANNELS.store.get),
+    update: () => ipcRenderer.invoke(IPC_CHANNELS.store.update)
   }
 } satisfies AppApi
 

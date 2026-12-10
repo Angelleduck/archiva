@@ -35,7 +35,32 @@ Run the checks:
 ```bash
 npm run typecheck
 npm test
+npm run lint
+npm run test:pdf-memory
 ```
+
+The PDF test launches an isolated, hidden Electron window and checks large PDF
+rendering and resource cleanup. Tests use temporary files and an isolated database.
+
+## Code organization
+
+- `src/main`: Electron startup, IPC handlers, database access, and services that
+  manage local documents, folders, authentication, and storage.
+- `src/preload`: the narrow `window.api` bridge exposed to the interface.
+- `src/shared`: API and data types, IPC channel names, pagination sizes, and form
+  validation. Keep this code independent of Electron, React, and the database.
+- `src/renderer/src/pages`: screens and their user interactions.
+- `src/renderer/src/components`: reusable interface elements and dialogs.
+- `src/renderer/src/hooks`: data loading and React state. Folder routes reset
+  their state when the folder ID changes.
+- `src/renderer/src/lib`: formatting and the PDF viewer, including bounded reads
+  and resource cleanup.
+- `tests`: service and IPC regression tests; `tests/pdf-viewer` exercises PDF.js
+  in Electron.
+
+For API changes, update `src/shared/api.ts`, the preload bridge, and the matching
+main-process handler together. Channel names live in `src/shared/ipc-channels.ts`.
+Keep persisted database fields and IPC payloads compatible with existing libraries.
 
 ## Build
 

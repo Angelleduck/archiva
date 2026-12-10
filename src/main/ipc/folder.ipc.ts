@@ -1,86 +1,92 @@
+import { IPC_CHANNELS } from '../../shared/ipc-channels'
 import type FolderService from '../services/folder/folder.service'
 import { ipcMain } from 'electron'
 
 import type {
-  CreateFolderType,
-  DeleteFolderType,
-  GetFolderDocumentsType,
-  GetFoldersType,
-  GetFolderType,
-  AddDocumentType,
-  RemoveDocumentType,
-  CreateSubfolderType,
-  Folder
-} from '../services/folder/folder.type'
+  FolderMutationResult,
+  FolderDocumentsResult,
+  FolderListResult,
+  FolderResult,
+  LibraryFolder
+} from '../../shared/folders'
 
 export function registerFolderIpc(
   folderService: FolderService,
   handle: typeof ipcMain.handle
 ): void {
-  handle('folder:create', async (_event, name): Promise<CreateFolderType> => {
+  handle(IPC_CHANNELS.folder.create, async (_event, name): Promise<FolderMutationResult> => {
     return folderService.createFolder(name)
   })
   handle(
-    'folder:create-subfolder',
-    async (_event, parentId, name): Promise<CreateSubfolderType> => {
+    IPC_CHANNELS.folder.createSubfolder,
+    async (_event, parentId, name): Promise<FolderMutationResult> => {
       return folderService.createSubfolder(parentId, name)
     }
   )
 
   handle(
-    'folder:get-rootFolders',
-    async (_event, page: number, text: string): Promise<GetFoldersType> => {
+    IPC_CHANNELS.folder.getRootFolders,
+    async (_event, page: number, text: string): Promise<FolderListResult> => {
       return folderService.getRootFolders(page, text)
     }
   )
-  handle('folder:get', async (_event, id: string): Promise<GetFolderType> => {
+  handle(IPC_CHANNELS.folder.get, async (_event, id: string): Promise<FolderResult> => {
     return folderService.getFolder(id)
   })
   handle(
-    'folder:getSubfolders',
-    async (_event, id: string, page: number, text: string): Promise<GetFoldersType> => {
+    IPC_CHANNELS.folder.getSubfolders,
+    async (_event, id: string, page: number, text: string): Promise<FolderListResult> => {
       return folderService.getSubfolders(id, page, text)
     }
   )
   handle(
-    'folder:get-document',
-    async (_event, id: string, page: number, text: string): Promise<GetFolderDocumentsType> => {
+    IPC_CHANNELS.folder.getDocuments,
+    async (_event, id: string, page: number, text: string): Promise<FolderDocumentsResult> => {
       return folderService.getFolderDocuments(id, page, text)
     }
   )
-  handle('folder:delete', async (_event, data: Folder): Promise<DeleteFolderType> => {
-    return folderService.deleteFolder(data)
-  })
   handle(
-    'folder:add-document',
-    async (_event, folderId: number, documentId: number): Promise<AddDocumentType> => {
+    IPC_CHANNELS.folder.delete,
+    async (_event, data: LibraryFolder): Promise<FolderMutationResult> => {
+      return folderService.deleteFolder(data)
+    }
+  )
+  handle(
+    IPC_CHANNELS.folder.addDocument,
+    async (_event, folderId: number, documentId: number): Promise<FolderMutationResult> => {
       return folderService.addDocument(folderId, documentId)
     }
   )
   handle(
-    'folder:remove-document',
-    async (_event, folderId: number, documentId: number): Promise<RemoveDocumentType> => {
+    IPC_CHANNELS.folder.removeDocument,
+    async (_event, folderId: number, documentId: number): Promise<FolderMutationResult> => {
       return folderService.removeDocument(folderId, documentId)
     }
   )
 
-  handle('folder:edit-title', async (_event, folder: Folder, title: string) => {
-    return folderService.editFolderTitle(folder, title)
+  handle(IPC_CHANNELS.folder.renameFolder, async (_event, folder: LibraryFolder, title: string) => {
+    return folderService.renameFolder(folder, title)
   })
 
-  handle('folder:count-all', async (_event, text: string) => {
+  handle(IPC_CHANNELS.folder.getFolderCount, async (_event, text: string) => {
     return folderService.getAllFolderCount(text)
   })
-  handle('folder:subfolder-CountAll', async (_event, parentFolderId: number, text: string) => {
-    return folderService.getAllSubFolderCount(parentFolderId, text)
-  })
   handle(
-    'folder:get-documentNotInFolder',
-    async (_event, id: number, arg: number, text: string) => {
-      return folderService.getDocumentsNotInFoler(id, arg, text)
+    IPC_CHANNELS.folder.getSubfolderCount,
+    async (_event, parentFolderId: number, text: string) => {
+      return folderService.getAllSubFolderCount(parentFolderId, text)
     }
   )
-  handle('folder:countDocumentNotInFolder', async (_event, id: number, text: string) => {
-    return folderService.countDocumentsNotInFoler(id, text)
-  })
+  handle(
+    IPC_CHANNELS.folder.getDocumentsNotInFolder,
+    async (_event, folderId: number, page: number, text: string) => {
+      return folderService.getDocumentsNotInFolder(folderId, page, text)
+    }
+  )
+  handle(
+    IPC_CHANNELS.folder.countDocumentsNotInFolder,
+    async (_event, id: number, text: string) => {
+      return folderService.countDocumentsNotInFolder(id, text)
+    }
+  )
 }

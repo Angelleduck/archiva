@@ -16,15 +16,15 @@ import {
 } from '../ui/dropdown-menu'
 
 import { Checkbox } from '../ui/checkbox'
-import { formatSize } from '@renderer/helper/utils'
-import type { Document } from 'src/main/services/document/document.type'
+import { formatFileSize } from '@renderer/lib/format'
+import type { LibraryDocument } from '../../../../shared/documents'
 import toast from 'react-hot-toast'
 import { Link } from 'react-router-dom'
 
 type ColumnOptions = {
   selectable?: boolean
-  onRename?: (document: Document) => void
-  onDelete?: (document: Document) => void
+  onRename?: (document: LibraryDocument) => void
+  onDelete?: (document: LibraryDocument) => void
 }
 
 const handleOpenDocument = async (id: number): Promise<void> => {
@@ -34,7 +34,7 @@ const handleOpenDocument = async (id: number): Promise<void> => {
   }
 }
 
-const selectionColumn: ColumnDef<Document> = {
+const selectionColumn: ColumnDef<LibraryDocument> = {
   id: 'select',
   header: ({ table }) => (
     <Checkbox
@@ -60,7 +60,7 @@ export const getColumns = ({
   selectable = true,
   onRename,
   onDelete
-}: ColumnOptions = {}): ColumnDef<Document>[] => [
+}: ColumnOptions = {}): ColumnDef<LibraryDocument>[] => [
   ...(selectable ? [selectionColumn] : []),
   {
     accessorKey: 'filename',
@@ -81,7 +81,7 @@ export const getColumns = ({
     header: () => <div className="">Taille</div>,
     cell: ({ row }) => {
       const value = row.getValue('size') as number
-      return <div className="">{formatSize(value)}</div>
+      return <div className="">{formatFileSize(value)}</div>
     }
   },
   {
@@ -135,21 +135,3 @@ export const getColumns = ({
     }
   }
 ]
-
-{
-  /* <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="ghost" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
-                <MoreHorizontal className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuLabel>Actions</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => {}}>Copy payment ID</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem>View customer</DropdownMenuItem>
-              <DropdownMenuItem>View payment details</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu> */
-}
