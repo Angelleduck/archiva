@@ -16,6 +16,8 @@ const api = {
   },
   document: {
     selectFile: () => ipcRenderer.invoke(IPC_CHANNELS.document.selectFile),
+    releaseSelection: (tokens: string[]) =>
+      ipcRenderer.invoke(IPC_CHANNELS.document.releaseSelection, tokens),
     importFile: (documents: SelectedDocumentFile[]) =>
       ipcRenderer.invoke(
         IPC_CHANNELS.document.importFile,

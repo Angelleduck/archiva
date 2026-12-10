@@ -32,6 +32,7 @@ export type AppApi = {
   }
   document: {
     selectFile: () => Promise<SelectDocumentsResult>
+    releaseSelection: (tokens: string[]) => Promise<void>
     importFile: (documents: SelectedDocumentFile[]) => Promise<ImportDocumentsResult>
     getAll: (page: number, text: string) => Promise<DocumentListResult>
     getRecent: () => Promise<DocumentListResult>

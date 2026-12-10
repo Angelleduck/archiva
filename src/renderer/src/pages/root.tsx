@@ -10,11 +10,11 @@ import {
 import { Menu, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Outlet } from 'react-router-dom'
-import type { SelectedDocumentFile } from '../../../shared/documents'
+import { useDocumentImport } from '@renderer/hooks/use-document-import'
 
 export default function RootLayout(): React.JSX.Element {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false)
-  const [selectedFiles, setSelectedFiles] = useState<SelectedDocumentFile[]>([])
+  const documentImport = useDocumentImport()
 
   useEffect(() => {
     const desktopView = window.matchMedia('(min-width: 768px)')
@@ -65,7 +65,7 @@ export default function RootLayout(): React.JSX.Element {
             />
           </DialogContent>
         </Dialog>
-        <Outlet context={{ selectedFiles, setSelectedFiles }} />
+        <Outlet context={documentImport} />
       </main>
     </>
   )

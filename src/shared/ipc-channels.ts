@@ -9,6 +9,7 @@ export const IPC_CHANNELS = {
   },
   document: {
     selectFile: 'document:select-files',
+    releaseSelection: 'document:release-selection',
     importFile: 'document:import',
     getAll: 'document:get-all',
     getRecent: 'document:get-recentFiles',

@@ -37,10 +37,13 @@ npm run typecheck
 npm test
 npm run lint
 npm run test:pdf-memory
+npm run test:import-flow
 ```
 
 The PDF test launches an isolated, hidden Electron window and checks large PDF
 rendering and resource cleanup. Tests use temporary files and an isolated database.
+The import-flow test also uses a hidden Electron window, with simulated file
+operations, to check navigation, progress, retries, and logout during imports.
 
 ## Code organization
 

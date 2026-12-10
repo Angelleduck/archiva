@@ -28,7 +28,7 @@ export function registerDocumentIpc(
   handle: typeof ipcMain.handle,
   localHandle: typeof ipcMain.handle
 ): () => void {
-  let selectedPreviews = new Map<string, string>()
+  const selectedPreviews = new Map<string, string>()
   const views = new Map<string, PdfView>()
   let generation = 0
   let activeReads = 0
@@ -80,13 +80,22 @@ export function registerDocumentIpc(
       return { success: false }
     }
 
-    selectedPreviews = new Map()
+    // Selections may outlive the dialog and page. Only explicit cleanup or
+    // session closure may revoke files that an import still needs.
     const documents = filePaths.map((item) => {
       const previewToken = randomUUID()
       selectedPreviews.set(previewToken, item)
       return { filename: path.basename(item), path: item, previewToken }
     })
     return { success: true, data: documents }
+  })
+
+  // Like closing a PDF view, revoking selection tokens is safe after logout.
+  localHandle(IPC_CHANNELS.document.releaseSelection, (_event, tokens: string[]): void => {
+    if (!Array.isArray(tokens)) return
+    for (const token of tokens) {
+      if (typeof token === 'string') selectedPreviews.delete(token)
+    }
   })
 
   handle(
