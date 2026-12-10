@@ -58,7 +58,7 @@ export default function Home(): React.JSX.Element {
   }
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="space-y-6">
       <header className="space-y-1">
         <h1 className="text-2xl font-medium text-black-primary">Accueil</h1>
         <p className="text-sm text-gray-secondary">Votre bibliothèque en un coup d’œil.</p>
