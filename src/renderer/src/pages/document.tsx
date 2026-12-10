@@ -5,13 +5,13 @@ import { DataTable } from '@renderer/components/document/data-table'
 import { RenameModal } from '@renderer/components/document/modal/rename'
 import { DeleteModal } from '@renderer/components/document/modal/delete'
 import { Paginate } from '@renderer/components/paginate'
-import { Glass } from '@renderer/components/svg/glass'
+import { Search } from 'lucide-react'
 import { useCallback, useState } from 'react'
 import type { LibraryDocument } from '../../../shared/documents'
 import { useDebounce } from 'use-debounce'
 import toast from 'react-hot-toast'
 
-export default function Document(): React.JSX.Element | null {
+export default function Document(): React.JSX.Element {
   const [documentToRename, setDocumentToRename] = useState<LibraryDocument | null>(null)
   const [documentToDelete, setDocumentToDelete] = useState<LibraryDocument | null>(null)
 
@@ -94,8 +94,6 @@ export default function Document(): React.JSX.Element | null {
     }
   }
 
-  if (isLoading) return null
-
   return (
     <>
       {documentToRename && (
@@ -112,32 +110,49 @@ export default function Document(): React.JSX.Element | null {
           onDelete={handleDelete}
         />
       )}
-      <div>
+      <div className="space-y-6">
+        <header className="space-y-1">
+          <h1 className="text-2xl font-medium text-black-primary">Documents</h1>
+          <p className="text-sm text-gray-secondary">
+            Retrouvez et gérez les PDF de votre bibliothèque.
+          </p>
+        </header>
         <form
           onSubmit={handleSubmit}
-          className="px-3 border-2 border-border-primary rounded-lg bg-white
-        relative flex items-center gap-3 focus-within:border-blue-300 mb-2"
+          role="search"
+          className="flex w-full items-center gap-3 rounded-lg border border-border-primary bg-white
+            px-3.5 focus-within:ring-2 focus-within:ring-blue-400"
         >
-          <Glass className="w-5 h-5 text-gray-400" />
+          <Search size={18} className="shrink-0 text-gray-secondary" aria-hidden="true" />
+          <label htmlFor="document-search" className="sr-only">
+            Rechercher un document
+          </label>
           <input
+            id="document-search"
+            value={text}
             onChange={(e) => {
               setText(e.target.value)
               setPage(1)
             }}
-            type="text"
-            placeholder="Rechercher par nom"
-            className="w-full py-3"
+            type="search"
+            placeholder="Rechercher un document"
+            className="min-w-0 w-full py-2.5 text-sm text-black-primary placeholder:text-gray-secondary
+              focus-visible:outline-none"
           />
         </form>
 
-        <div className="container mx-auto py-3">
-          <DataTable
-            key={`${page}:${value}`}
-            columns={getColumns({ onRename: setDocumentToRename, onDelete: setDocumentToDelete })}
-            data={documents}
-            onRefresh={handleRefresh}
-          />
-        </div>
+        <DataTable
+          key={`${page}:${value}`}
+          columns={getColumns({ onRename: setDocumentToRename, onDelete: setDocumentToDelete })}
+          data={documents}
+          isLoading={isLoading}
+          emptyMessage={
+            value
+              ? 'Aucun document ne correspond à votre recherche.'
+              : 'Aucun document importé pour le moment.'
+          }
+          onRefresh={handleRefresh}
+        />
 
         <Paginate onPageUpdate={handlePageUpdate} page={page} totalPages={totalPages} />
       </div>

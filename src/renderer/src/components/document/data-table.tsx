@@ -15,10 +15,18 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } f
 interface DataTableProps {
   columns: ColumnDef<LibraryDocument>[]
   data: LibraryDocument[]
+  isLoading?: boolean
+  emptyMessage?: string
   onRefresh: (deletedCount?: number) => void
 }
 
-export function DataTable({ columns, data, onRefresh }: DataTableProps): React.JSX.Element {
+export function DataTable({
+  columns,
+  data,
+  isLoading = false,
+  emptyMessage = 'Aucun document à afficher.',
+  onRefresh
+}: DataTableProps): React.JSX.Element {
   const [rowSelection, setRowSelection] = useState({})
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([])
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -62,7 +70,7 @@ export function DataTable({ columns, data, onRefresh }: DataTableProps): React.J
   }
 
   return (
-    <div>
+    <div className="overflow-hidden rounded-[10px] border border-border-primary bg-white">
       <Dialog
         open={confirmDelete}
         onOpenChange={(open) => {
@@ -92,25 +100,31 @@ export function DataTable({ columns, data, onRefresh }: DataTableProps): React.J
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <div className="flex justify-end my-4 min-h-9">
-        {table.getFilteredSelectedRowModel().rows.length > 0 && (
+      <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-border-primary px-4 py-3">
+        <p className="text-sm text-gray-secondary" role="status">
+          {isLoading
+            ? 'Chargement des documents…'
+            : `${selectedRows.length} document(s) sélectionné(s) sur ${data.length} sur cette page`}
+        </p>
+        {selectedRows.length > 0 && !isLoading && (
           <Button
+            type="button"
+            variant="destructive"
             onClick={() => setConfirmDelete(true)}
-            size="lg"
-            className="bg-destructive/80 hover:bg-destructive"
+            disabled={deleting}
           >
-            Supprimer
+            Supprimer la sélection
           </Button>
         )}
       </div>
-      <div className="overflow-hidden rounded-md border bg-white">
+      <div aria-busy={isLoading}>
         <Table>
-          <TableHeader>
+          <TableHeader className="bg-gray-50">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   return (
-                    <TableHead key={header.id}>
+                    <TableHead key={header.id} className="px-4 text-gray-secondary">
                       {header.isPlaceholder
                         ? null
                         : flexRender(header.column.columnDef.header, header.getContext())}
@@ -121,11 +135,24 @@ export function DataTable({ columns, data, onRefresh }: DataTableProps): React.J
             ))}
           </TableHeader>
           <TableBody>
-            {table.getRowModel().rows?.length ? (
+            {isLoading ? (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-32 text-center text-gray-secondary"
+                >
+                  Chargement des documents…
+                </TableCell>
+              </TableRow>
+            ) : table.getRowModel().rows?.length ? (
               table.getRowModel().rows.map((row) => (
-                <TableRow key={row.id} data-state={row.getIsSelected() && 'selected'}>
+                <TableRow
+                  key={row.id}
+                  data-state={row.getIsSelected() && 'selected'}
+                  className="hover:bg-gray-50 data-[state=selected]:bg-blue-50"
+                >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell key={cell.id} className="px-4 py-3">
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
                   ))}
@@ -133,19 +160,16 @@ export function DataTable({ columns, data, onRefresh }: DataTableProps): React.J
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
-                  No results.
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-32 text-center text-gray-secondary"
+                >
+                  {emptyMessage}
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
-      </div>
-      <div className="flex items-center justify-end space-x-2 py-4">
-        <div className="flex-1 text-sm text-muted-foreground">
-          {table.getFilteredSelectedRowModel().rows.length} document(s) sélectionné(s) sur{' '}
-          {table.getFilteredRowModel().rows.length}.
-        </div>
       </div>
     </div>
   )

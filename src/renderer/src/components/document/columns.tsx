@@ -42,14 +42,14 @@ const selectionColumn: ColumnDef<LibraryDocument> = {
         table.getIsAllPageRowsSelected() || (table.getIsSomePageRowsSelected() && 'indeterminate')
       }
       onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-      aria-label="Select all"
+      aria-label="Sélectionner tous les documents de cette page"
     />
   ),
   cell: ({ row }) => (
     <Checkbox
       checked={row.getIsSelected()}
       onCheckedChange={(value) => row.toggleSelected(!!value)}
-      aria-label="Select row"
+      aria-label={`Sélectionner ${row.original.filename}`}
     />
   ),
   enableSorting: false,
@@ -69,7 +69,10 @@ export const getColumns = ({
       return (
         <Link
           to={`/documents/${row.original.id}/view`}
-          className="block truncate max-w-[50ch] hover:underline hover:text-blue-400"
+          title={row.original.filename}
+          className="block max-w-[50ch] truncate rounded-sm text-base text-black-primary
+            hover:text-blue-600 focus-visible:ring-2 focus-visible:ring-blue-400
+            focus-visible:outline-none"
         >
           {row.getValue('filename')}
         </Link>
@@ -78,18 +81,18 @@ export const getColumns = ({
   },
   {
     accessorKey: 'size',
-    header: () => <div className="">Taille</div>,
+    header: 'Taille',
     cell: ({ row }) => {
       const value = row.getValue('size') as number
-      return <div className="">{formatFileSize(value)}</div>
+      return <div className="text-sm text-gray-secondary">{formatFileSize(value)}</div>
     }
   },
   {
     accessorKey: 'created_at',
-    header: 'Date',
+    header: 'Date d’ajout',
     cell: ({ row }) => {
-      const date = new Date(row.getValue('created_at')).toLocaleDateString()
-      return <div>{date}</div>
+      const date = new Date(row.getValue('created_at')).toLocaleDateString('fr-FR')
+      return <div className="text-sm text-gray-secondary">{date}</div>
     }
   },
   {
@@ -101,11 +104,11 @@ export const getColumns = ({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="h-8 w-8 p-0">
-                <span className="sr-only">Open menu</span>
+                <span className="sr-only">Options pour {row.original.filename}</span>
                 <MoreHorizontal className="h-4 w-4" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent className="w-40" align="start">
+            <DropdownMenuContent className="w-48" align="end">
               <DropdownMenuGroup>
                 {onRename && (
                   <DropdownMenuItem onSelect={() => onRename(row.original)}>
@@ -117,13 +120,16 @@ export const getColumns = ({
                   <DropdownMenuPortal>
                     <DropdownMenuSubContent>
                       <DropdownMenuItem onSelect={() => handleOpenDocument(row.original.id)}>
-                        PDF viewer
+                        Application PDF par défaut
                       </DropdownMenuItem>
                     </DropdownMenuSubContent>
                   </DropdownMenuPortal>
                 </DropdownMenuSub>
                 {onDelete && (
-                  <DropdownMenuItem onSelect={() => onDelete(row.original)}>
+                  <DropdownMenuItem
+                    onSelect={() => onDelete(row.original)}
+                    className="text-red-600 focus:bg-red-50 focus:text-red-600"
+                  >
                     Supprimer
                   </DropdownMenuItem>
                 )}
