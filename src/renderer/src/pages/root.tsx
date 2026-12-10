@@ -29,7 +29,7 @@ export default function RootLayout(): React.JSX.Element {
   return (
     <>
       <Sidebar className="max-md:hidden" />
-      <main className="flex-1 p-8 bg-main-bg overflow-y-auto">
+      <main className="flex-1 p-8 bg-page overflow-y-auto">
         <Dialog open={isSidebarOpen} onOpenChange={setIsSidebarOpen}>
           <DialogTrigger asChild>
             <Button
@@ -45,7 +45,7 @@ export default function RootLayout(): React.JSX.Element {
           <DialogContent
             showCloseButton={false}
             aria-describedby={undefined}
-            className="top-0 bottom-0 left-0 flex w-64 max-w-[calc(100vw-2rem)] translate-x-0 translate-y-0 flex-col gap-0 rounded-none bg-white p-0 shadow-xl md:hidden"
+            className="top-0 bottom-0 left-0 flex w-64 max-w-[calc(100vw-2rem)] translate-x-0 translate-y-0 flex-col gap-0 rounded-none bg-surface p-0 shadow-xl md:hidden"
           >
             <DialogTitle className="sr-only">Navigation</DialogTitle>
             <DialogClose asChild>

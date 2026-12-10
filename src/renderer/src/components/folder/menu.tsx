@@ -15,8 +15,8 @@ export function FolderMenu({ onSelectFolder, folder }: MenuProps): React.JSX.Ele
           type="button"
           aria-label={`Options du dossier ${folder.name}`}
           className="absolute top-3 right-3 z-10 flex size-8 cursor-pointer items-center
-            justify-center rounded-md text-gray-secondary hover:bg-gray-100 hover:text-black-primary
-            focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:outline-none"
+            justify-center rounded-md text-subtle hover:bg-hover hover:text-content
+            focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <EllipsisVertical size={18} aria-hidden="true" />
         </button>
@@ -27,17 +27,17 @@ export function FolderMenu({ onSelectFolder, folder }: MenuProps): React.JSX.Ele
             type="button"
             onClick={() => onSelectFolder(folder, 'edit')}
             className="flex w-full cursor-pointer items-center gap-2 rounded-md p-2 text-left text-sm
-              text-black-primary hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-400
+              text-content hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring
               focus-visible:outline-none"
           >
-            <SquarePen className="text-gray-secondary" size={17} aria-hidden="true" />
+            <SquarePen className="text-subtle" size={17} aria-hidden="true" />
             Renommer
           </button>
           <button
             type="button"
             onClick={() => onSelectFolder(folder, 'delete')}
             className="flex w-full cursor-pointer items-center gap-2 rounded-md p-2 text-left text-sm
-              text-red-600 hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-blue-400
+              text-danger hover:bg-danger-muted focus-visible:ring-2 focus-visible:ring-ring
               focus-visible:outline-none"
           >
             <Trash2 size={17} aria-hidden="true" />

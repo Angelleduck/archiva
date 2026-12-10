@@ -33,7 +33,7 @@ export function DocumentSection({
 
   return (
     <div
-      className="p-5 border border-border-primary rounded-lg bg-white
+      className="p-5 border border-outline rounded-lg bg-surface
       transition-all duration-200 relative"
     >
       <div className="flex justify-between items-center mb-4">
@@ -41,19 +41,19 @@ export function DocumentSection({
         <button
           type="button"
           onClick={onOpenDocumentModal}
-          className="flex gap-2 bg-blue-400 py-2 rounded-lg hover:bg-blue-500
-                text-white px-4 items-center cursor-pointer"
+          className="flex gap-2 bg-brand py-2 rounded-lg hover:bg-brand-hover
+                text-on-brand px-4 items-center cursor-pointer"
         >
           <Plus />
           Ajouter un document
         </button>
       </div>
       <div
-        className="px-3 border-border-primary rounded-lg transition-all
-      bg-white relative flex items-center gap-3 focus-within:border-blue-300
+        className="px-3 border-outline rounded-lg transition-all
+      bg-surface relative flex items-center gap-3 focus-within:border-ring
         border-2 mb-4"
       >
-        <Glass className="w-5 h-5 text-gray-400" />
+        <Glass className="w-5 h-5 text-subtle" />
         <input
           onChange={(e) => onSearch(e.target.value)}
           type="text"
@@ -69,12 +69,12 @@ export function DocumentSection({
             onClick={() => {
               navigate(`/documents/${doc.id}/view`)
             }}
-            className="flex items-center justify-between p-4 bg-gray-50 rounded-lg
-                hover:bg-gray-100 transition-colors cursor-pointer"
+            className="flex items-center justify-between p-4 bg-page rounded-lg
+                hover:bg-hover transition-colors cursor-pointer"
           >
             <div className="flex gap-2 w-full">
-              <div className="w-10 h-10 bg-blue-100 flex items-center justify-center rounded-md gap-2">
-                <File size={20} className="fill-blue-600 stroke-blue-600 shrink-0" />
+              <div className="w-10 h-10 bg-highlight flex items-center justify-center rounded-md gap-2">
+                <File size={20} className="fill-link stroke-link shrink-0" />
               </div>
               <div className="flex justify-between items-center w-full">
                 <div className="flex flex-col">
@@ -90,7 +90,7 @@ export function DocumentSection({
                     e.stopPropagation()
                     handleRemoveDocument(folderId, doc.id)
                   }}
-                  className="text-gray-secondary hover:text-red-400"
+                  className="text-subtle hover:text-danger"
                 />
               </div>
             </div>

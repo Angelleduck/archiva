@@ -92,14 +92,14 @@ function FolderContent({ id }: { id: string | undefined }): React.JSX.Element | 
           <div className="flex gap-3 items-center">
             <button
               onClick={() => navigate(-1)}
-              className="p-2 hover:bg-gray-100 rounded-lg transition-colors cursor-pointer"
+              className="p-2 hover:bg-hover rounded-lg transition-colors cursor-pointer"
             >
               <ChevronLeft />
             </button>
             <div className="flex items-center justify-between w-full">
               <div className="flex gap-2 items-center">
-                <div className="w-11 h-11 bg-blue-100 flex items-center justify-center rounded-md gap-2">
-                  <FolderIcon size={20} className="fill-blue-600 stroke-blue-600 shrink-0" />
+                <div className="w-11 h-11 bg-highlight flex items-center justify-center rounded-md gap-2">
+                  <FolderIcon size={20} className="fill-link stroke-link shrink-0" />
                 </div>
                 <p className="max-w-[60ch] truncate">{folder?.name}</p>
               </div>
@@ -110,10 +110,10 @@ function FolderContent({ id }: { id: string | undefined }): React.JSX.Element | 
         <div className="mb-4">
           <form
             onSubmit={handleSubmit}
-            className="px-3 border-2 border-border-primary rounded-lg bg-white relative flex
-            items-center gap-3 focus-within:border-blue-300 mb-2"
+            className="px-3 border-2 border-outline rounded-lg bg-surface relative flex
+            items-center gap-3 focus-within:border-ring mb-2"
           >
-            <Glass className="w-5 h-5 text-gray-400" />
+            <Glass className="w-5 h-5 text-subtle" />
             <input
               onChange={(e) => {
                 setSearchTerm(e.target.value)

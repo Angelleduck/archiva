@@ -70,7 +70,7 @@ export function DataTable({
   }
 
   return (
-    <div className="overflow-hidden rounded-[10px] border border-border-primary bg-white">
+    <div className="overflow-hidden rounded-[10px] border border-outline bg-surface">
       <Dialog
         open={confirmDelete}
         onOpenChange={(open) => {
@@ -100,8 +100,8 @@ export function DataTable({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-border-primary px-4 py-3">
-        <p className="text-sm text-gray-secondary" role="status">
+      <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-outline px-4 py-3">
+        <p className="text-sm text-subtle" role="status">
           {isLoading
             ? 'Chargement des documents…'
             : `${selectedRows.length} document(s) sélectionné(s) sur ${data.length} sur cette page`}
@@ -119,12 +119,12 @@ export function DataTable({
       </div>
       <div aria-busy={isLoading}>
         <Table>
-          <TableHeader className="bg-gray-50">
+          <TableHeader className="bg-page">
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   return (
-                    <TableHead key={header.id} className="px-4 text-gray-secondary">
+                    <TableHead key={header.id} className="px-4 text-subtle">
                       {header.isPlaceholder
                         ? null
                         : flexRender(header.column.columnDef.header, header.getContext())}
@@ -137,10 +137,7 @@ export function DataTable({
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-32 text-center text-gray-secondary"
-                >
+                <TableCell colSpan={columns.length} className="h-32 text-center text-subtle">
                   Chargement des documents…
                 </TableCell>
               </TableRow>
@@ -149,7 +146,7 @@ export function DataTable({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && 'selected'}
-                  className="hover:bg-gray-50 data-[state=selected]:bg-blue-50"
+                  className="hover:bg-hover data-[state=selected]:bg-highlight"
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id} className="px-4 py-3">
@@ -160,10 +157,7 @@ export function DataTable({
               ))
             ) : (
               <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-32 text-center text-gray-secondary"
-                >
+                <TableCell colSpan={columns.length} className="h-32 text-center text-subtle">
                   {emptyMessage}
                 </TableCell>
               </TableRow>

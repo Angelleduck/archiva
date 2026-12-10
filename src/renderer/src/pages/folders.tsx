@@ -130,18 +130,16 @@ export default function Folders(): React.JSX.Element {
       <div className="space-y-6">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="space-y-1">
-            <h1 className="text-2xl font-medium text-black-primary">Mes dossiers</h1>
-            <p className="text-sm text-gray-secondary">
-              Organisez vos documents dans des dossiers.
-            </p>
+            <h1 className="text-2xl font-medium text-content">Mes dossiers</h1>
+            <p className="text-sm text-subtle">Organisez vos documents dans des dossiers.</p>
           </div>
           <button
             type="button"
             onClick={() => setShowModal(true)}
             className="inline-flex cursor-pointer items-center justify-center gap-2 self-start rounded-lg
-              bg-blue-500 px-4 py-2.5 text-sm font-medium text-white transition-colors
-              hover:bg-blue-600 focus-visible:ring-2 focus-visible:ring-blue-400
-              focus-visible:ring-offset-2 focus-visible:outline-none sm:self-auto"
+              bg-brand px-4 py-2.5 text-sm font-medium text-on-brand transition-colors
+              hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-ring
+              focus-visible:ring-offset-2 focus-visible:ring-offset-page focus-visible:outline-none sm:self-auto"
           >
             <Plus size={18} aria-hidden="true" />
             Nouveau dossier
@@ -151,10 +149,10 @@ export default function Folders(): React.JSX.Element {
         <form
           onSubmit={handleSubmit}
           role="search"
-          className="flex w-full items-center gap-3 rounded-lg border border-border-primary bg-white
-            px-3.5 focus-within:ring-2 focus-within:ring-blue-400"
+          className="flex w-full items-center gap-3 rounded-lg border border-outline bg-surface
+            px-3.5 focus-within:ring-2 focus-within:ring-ring"
         >
-          <Search size={18} className="shrink-0 text-gray-secondary" aria-hidden="true" />
+          <Search size={18} className="shrink-0 text-subtle" aria-hidden="true" />
           <label htmlFor="folder-search" className="sr-only">
             Rechercher un dossier
           </label>
@@ -167,18 +165,18 @@ export default function Folders(): React.JSX.Element {
             }}
             type="search"
             placeholder="Rechercher un dossier"
-            className="min-w-0 w-full py-2.5 text-sm text-black-primary placeholder:text-gray-secondary
+            className="min-w-0 w-full py-2.5 text-sm text-content placeholder:text-subtle
               focus-visible:outline-none"
           />
         </form>
 
         {isLoading ? (
-          <p className="rounded-xl border border-border-primary bg-white px-5 py-10 text-center text-sm text-gray-secondary">
+          <p className="rounded-xl border border-outline bg-surface px-5 py-10 text-center text-sm text-subtle">
             Chargement des dossiers…
           </p>
         ) : folders.length === 0 ? (
-          <div className="rounded-xl border border-border-primary bg-white px-5 py-10 text-center">
-            <p className="text-sm text-gray-secondary">
+          <div className="rounded-xl border border-outline bg-surface px-5 py-10 text-center">
+            <p className="text-sm text-subtle">
               {value
                 ? 'Aucun dossier ne correspond à votre recherche.'
                 : 'Aucun dossier pour le moment.'}
@@ -187,8 +185,8 @@ export default function Folders(): React.JSX.Element {
               <button
                 type="button"
                 onClick={() => setShowModal(true)}
-                className="mt-3 cursor-pointer rounded-md text-sm font-medium text-blue-600
-                  hover:text-blue-700 focus-visible:ring-2 focus-visible:ring-blue-400
+                className="mt-3 cursor-pointer rounded-md text-sm font-medium text-link
+                  hover:text-link-hover focus-visible:ring-2 focus-visible:ring-ring
                   focus-visible:outline-none"
               >
                 Créer un dossier

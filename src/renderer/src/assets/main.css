@@ -36,16 +36,91 @@
 }
 
 @theme {
-  --color-main-bg: #f9fafb;
-  --color-border-primary: #e5e7eb;
-  --color-black-primary: #1f2937;
-  --color-gray-secondary: #6a7282;
-  --color-gray-tertiary: #40444e;
+  --color-page: #f9fafb;
+  --color-surface: #ffffff;
+  --color-content: #1f2937;
+  --color-subtle: #6a7282;
+  --color-outline: #e5e7eb;
+  --color-outline-strong: #9ca3af;
+  --color-hover: #f3f4f6;
+  --color-brand: #2563eb;
+  --color-brand-hover: #1d4ed8;
+  --color-on-brand: #ffffff;
+  --color-link: #2563eb;
+  --color-link-hover: #1d4ed8;
+  --color-highlight: #eff6ff;
+  --color-danger: #dc2626;
+  --color-danger-muted: #fef2f2;
+  --color-danger-button: #dc2626;
+  --color-danger-button-hover: #b91c1c;
+  --color-overlay: #000000;
+
+  /* The shared UI components use these semantic Tailwind names. */
+  --color-background: #f9fafb;
+  --color-foreground: #1f2937;
+  --color-card: #ffffff;
+  --color-card-foreground: #1f2937;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #1f2937;
+  --color-primary: #2563eb;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f3f4f6;
+  --color-secondary-foreground: #1f2937;
+  --color-muted: #f3f4f6;
+  --color-muted-foreground: #6a7282;
+  --color-accent: #eff6ff;
+  --color-accent-foreground: #2563eb;
+  --color-destructive: #dc2626;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #e5e7eb;
+  --color-input: #9ca3af;
+  --color-ring: #3b82f6;
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+  --radius-2xl: 18px;
+  --radius-3xl: 22px;
+  --radius-4xl: 26px;
 }
 
-button,
-input:focus-visible {
-  outline: none;
+:root {
+  color-scheme: light;
+}
+
+:root.dark {
+  color-scheme: dark;
+
+  --color-page: #111318;
+  --color-surface: #1a1d24;
+  --color-content: #e5e7eb;
+  --color-subtle: #a1a9b8;
+  --color-outline: #343b49;
+  --color-outline-strong: #667085;
+  --color-hover: #242832;
+  --color-link: #93c5fd;
+  --color-link-hover: #bfdbfe;
+  --color-highlight: #1c2d49;
+  --color-danger: #f87171;
+  --color-danger-muted: #3b2026;
+
+  --color-background: #111318;
+  --color-foreground: #e5e7eb;
+  --color-card: #1a1d24;
+  --color-card-foreground: #e5e7eb;
+  --color-popover: #1a1d24;
+  --color-popover-foreground: #e5e7eb;
+  --color-secondary: #242832;
+  --color-secondary-foreground: #e5e7eb;
+  --color-muted: #242832;
+  --color-muted-foreground: #a1a9b8;
+  --color-accent: #1c2d49;
+  --color-accent-foreground: #93c5fd;
+  --color-destructive: #f87171;
+  --color-border: #343b49;
+  --color-input: #667085;
+  --color-ring: #60a5fa;
 }
 
 #root {
@@ -59,10 +134,13 @@ body {
 }
 
 .active {
-  color: white;
-  background-color: #51a2ff;
-  svg {
-    color: white;
+  @apply bg-brand text-on-brand;
+  &:hover {
+    @apply bg-brand-hover text-on-brand;
+  }
+  svg,
+  &:hover svg {
+    @apply text-on-brand;
   }
 }
 
@@ -70,58 +148,7 @@ a {
   -webkit-user-drag: none;
 }
 
-@custom-variant dark (&:is(.dark *));
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-popover: var(--popover);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-destructive-foreground: var(--destructive-foreground);
-  --color-border: var(--border);
-  --color-input: var(--input);
-  --color-ring: var(--ring);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-}
-
-:root {
-  --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(93.4% 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-}
+@custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
   * {
@@ -130,4 +157,19 @@ a {
   body {
     @apply bg-background text-foreground;
   }
+  :is(input, select, textarea):not(.pdfViewer *) {
+    @apply bg-transparent text-content placeholder:text-subtle;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+/* Keep PDF page colors independent from the application's theme. */
+.pdfViewer {
+  color-scheme: light;
+}
+
+.app-toast {
+  @apply border border-outline bg-surface! text-content!;
 }

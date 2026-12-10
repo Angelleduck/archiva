@@ -39,15 +39,15 @@ export function DocumentModal({
   }
 
   return (
-    <div className="inset-0 fixed bg-black/50 z-10 flex justify-center items-center">
-      <div className="basis-2xl bg-white p-6 rounded-lg">
+    <div className="inset-0 fixed bg-overlay/50 z-10 flex justify-center items-center">
+      <div className="basis-2xl bg-surface p-6 rounded-lg">
         <div className="mb-2 flex justify-between items-center">
           <h3 className="font-bold text-xl">Ajouter un document</h3>
           <button
             type="button"
             onClick={onCloseModal}
-            className="border border-border-primary
-          hover:bg-gray-50 transition-colors rounded-lg p-2 cursor-pointer"
+            className="border border-outline
+          hover:bg-hover transition-colors rounded-lg p-2 cursor-pointer"
           >
             <X />
           </button>
@@ -55,10 +55,10 @@ export function DocumentModal({
 
         <form
           onSubmit={handleSubmit}
-          className="px-3 border-2 border-border-primary rounded-lg bg-white relative 
-          flex items-center gap-3 focus-within:border-blue-300 mb-2"
+          className="px-3 border-2 border-outline rounded-lg bg-surface relative
+          flex items-center gap-3 focus-within:border-ring mb-2"
         >
-          <Glass className="w-5 h-5 text-gray-400" />
+          <Glass className="w-5 h-5 text-subtle" />
           <input
             onChange={(e) => setSearchTerm(e.target.value)}
             type="text"
@@ -69,9 +69,9 @@ export function DocumentModal({
 
         <div className="mb-4 space-y-2 max-h-100 overflow-y-auto">
           {isLoading ? (
-            <p className="text-center text-gray-secondary my-12">Chargement</p>
+            <p className="text-center text-subtle my-12">Chargement</p>
           ) : availableDocuments.length === 0 ? (
-            <p className="text-center text-gray-secondary my-12">
+            <p className="text-center text-subtle my-12">
               Tous vos documents sont déjà dans ce dossier
             </p>
           ) : (
@@ -96,19 +96,19 @@ function Document({ doc, onAdd }: Props): React.JSX.Element {
   return (
     <div
       onClick={() => onAdd(doc.id)}
-      className="flex items-center justify-between p-4 bg-gray-50 rounded-lg
-      hover:bg-gray-100 transition-colors cursor-pointer"
+      className="flex items-center justify-between p-4 bg-page rounded-lg
+      hover:bg-hover transition-colors cursor-pointer"
     >
       <div className="flex gap-2 w-full">
-        <div className="w-10 h-10 bg-blue-100 flex items-center justify-center rounded-md gap-2">
-          <FolderIcon size={20} className="fill-blue-600 stroke-blue-600 shrink-0" />
+        <div className="w-10 h-10 bg-highlight flex items-center justify-center rounded-md gap-2">
+          <FolderIcon size={20} className="fill-link stroke-link shrink-0" />
         </div>
         <div className="flex justify-between items-center w-full">
           <div className="flex flex-col">
             <p className="text-sm font-medium">{doc.filename}</p>
             <p className="text-xs">{new Date(doc.created_at).toLocaleDateString('fr-FR')}</p>
           </div>
-          <Plus className="text-blue-300" />
+          <Plus className="text-link" />
         </div>
       </div>
     </div>

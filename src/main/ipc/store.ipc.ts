@@ -9,4 +9,8 @@ export function registerStoreIpc(storeService: StoreService, handle: typeof ipcM
   handle(IPC_CHANNELS.store.update, async () => {
     return storeService.updatePath()
   })
+
+  handle(IPC_CHANNELS.store.openFolder, () => {
+    return storeService.openFolder()
+  })
 }

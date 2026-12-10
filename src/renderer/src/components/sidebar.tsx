@@ -22,7 +22,9 @@ export function Sidebar({ className, onNavigate }: SidebarProps): React.JSX.Elem
     }
   }
   return (
-    <div className={cn('w-64 flex flex-col p-4 gap-4 border-r border-border-primary', className)}>
+    <div
+      className={cn('w-64 flex flex-col p-4 gap-4 border-r border-outline bg-surface', className)}
+    >
       <NavItem href="/" onNavigate={onNavigate}>
         <House size={20} className="shrink-0" />
         Accueil
@@ -39,17 +41,17 @@ export function Sidebar({ className, onNavigate }: SidebarProps): React.JSX.Elem
         <Folder size={20} className="shrink-0" />
         Dossiers
       </NavItem>
-      <hr className="border-border-primary" />
+      <hr className="border-outline" />
       <NavItem href="/settings" onNavigate={onNavigate}>
         <Settings />
         Paramètre
       </NavItem>
-      <div className="mt-auto border-t border-border-primary pt-4">
-        <p className="mb-2 truncate px-4 text-sm text-gray-secondary">{status.username}</p>
+      <div className="mt-auto border-t border-outline pt-4">
+        <p className="mb-2 truncate px-4 text-sm text-subtle">{status.username}</p>
         <button
           type="button"
           onClick={handleLogout}
-          className="flex w-full items-center gap-3 rounded-md px-4 py-1.5 text-gray-secondary hover:bg-gray-100"
+          className="flex w-full items-center gap-3 rounded-md px-4 py-1.5 text-subtle hover:bg-hover"
         >
           <LogOut size={20} />
           Se déconnecter
@@ -68,8 +70,8 @@ interface NavItemProps {
 function NavItem({ children, href, onNavigate }: NavItemProps): React.JSX.Element {
   return (
     <NavLink
-      className="flex items-center gap-3 text-gray-secondary rounded-md px-4 py-1.5 
-      hover:bg-gray-100 hover:text-gray-tertiary hover:[&>svg]:text-blue-400"
+      className="flex items-center gap-3 text-subtle rounded-md px-4 py-1.5
+      hover:bg-hover hover:text-content hover:[&>svg]:text-link"
       to={href}
       onClick={onNavigate}
     >

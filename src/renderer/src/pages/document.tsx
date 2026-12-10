@@ -112,18 +112,16 @@ export default function Document(): React.JSX.Element {
       )}
       <div className="space-y-6">
         <header className="space-y-1">
-          <h1 className="text-2xl font-medium text-black-primary">Documents</h1>
-          <p className="text-sm text-gray-secondary">
-            Retrouvez et gérez les PDF de votre bibliothèque.
-          </p>
+          <h1 className="text-2xl font-medium text-content">Documents</h1>
+          <p className="text-sm text-subtle">Retrouvez et gérez les PDF de votre bibliothèque.</p>
         </header>
         <form
           onSubmit={handleSubmit}
           role="search"
-          className="flex w-full items-center gap-3 rounded-lg border border-border-primary bg-white
-            px-3.5 focus-within:ring-2 focus-within:ring-blue-400"
+          className="flex w-full items-center gap-3 rounded-lg border border-outline bg-surface
+            px-3.5 focus-within:ring-2 focus-within:ring-ring"
         >
-          <Search size={18} className="shrink-0 text-gray-secondary" aria-hidden="true" />
+          <Search size={18} className="shrink-0 text-subtle" aria-hidden="true" />
           <label htmlFor="document-search" className="sr-only">
             Rechercher un document
           </label>
@@ -136,7 +134,7 @@ export default function Document(): React.JSX.Element {
             }}
             type="search"
             placeholder="Rechercher un document"
-            className="min-w-0 w-full py-2.5 text-sm text-black-primary placeholder:text-gray-secondary
+            className="min-w-0 w-full py-2.5 text-sm text-content placeholder:text-subtle
               focus-visible:outline-none"
           />
         </form>

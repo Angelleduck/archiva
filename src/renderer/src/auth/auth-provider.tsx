@@ -41,13 +41,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
 
   if (!status) {
     return (
-      <div className="w-full flex items-center justify-center bg-main-bg">
+      <div className="w-full flex items-center justify-center bg-page">
         {loadError ? (
           <div className="text-center space-y-4">
             <p>Impossible de charger le compte local.</p>
             <button
               type="button"
-              className="rounded-md bg-blue-400 px-4 py-2 text-white"
+              className="rounded-md bg-brand px-4 py-2 text-on-brand hover:bg-brand-hover"
               onClick={() => {
                 setLoadError(false)
                 setRetry((value) => value + 1)

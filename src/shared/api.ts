@@ -21,7 +21,7 @@ import type {
   FolderListResult,
   FolderResult
 } from './folders'
-import type { StorageLocationResult, MoveStorageResult } from './storage'
+import type { StorageLocationResult, MoveStorageResult, OpenStorageFolderResult } from './storage'
 
 export type AppApi = {
   auth: {
@@ -69,5 +69,6 @@ export type AppApi = {
   store: {
     get: () => Promise<StorageLocationResult>
     update: () => Promise<MoveStorageResult>
+    openFolder: () => Promise<OpenStorageFolderResult>
   }
 }

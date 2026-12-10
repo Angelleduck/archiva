@@ -47,18 +47,18 @@ export function CreateFolderModal({
     }
   }
   return (
-    <div className="inset-0 fixed bg-black/50 z-10 flex justify-center items-center">
-      <form onSubmit={handleSubmit} className="basis-md bg-white p-6 rounded-lg">
+    <div className="inset-0 fixed bg-overlay/50 z-10 flex justify-center items-center">
+      <form onSubmit={handleSubmit} className="basis-md bg-surface p-6 rounded-lg">
         <h3 className="font-bold text-xl mb-2">Nouveau dossier</h3>
 
         <div className="mb-4 space-y-2">
-          <label className="block text-sm text-black-primary">Nom du dossier</label>
+          <label className="block text-sm text-content">Nom du dossier</label>
           <input
             id="name"
             name="name"
             autoFocus
-            className="border-2 outline-none transition-all duration-300 border-border-primary
-             focus:border-blue-300 w-full px-3 p-2.5 rounded-md"
+            className="border-2 outline-none transition-all duration-300 border-outline
+             focus:border-ring w-full px-3 p-2.5 rounded-md"
             placeholder="Project 2025"
             type="text"
           />
@@ -68,16 +68,16 @@ export function CreateFolderModal({
           <button
             type="submit"
             disabled={saving}
-            className="bg-blue-300 hover:bg-blue-400 transition-colors
-             flex-1 rounded-lg py-2 cursor-pointer text-white"
+            className="bg-brand hover:bg-brand-hover transition-colors
+             flex-1 rounded-lg py-2 cursor-pointer text-on-brand"
           >
             Creer
           </button>
           <button
             type="button"
             onClick={onCloseModal}
-            className="flex-1 border-2 border-border-primary 
-          hover:bg-gray-50 transition-colors rounded-lg py-2 cursor-pointer"
+            className="flex-1 border-2 border-outline
+          hover:bg-hover transition-colors rounded-lg py-2 cursor-pointer"
           >
             Annuler
           </button>

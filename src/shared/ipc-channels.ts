@@ -41,7 +41,8 @@ export const IPC_CHANNELS = {
   },
   store: {
     get: 'store:get',
-    update: 'store:update'
+    update: 'store:update',
+    openFolder: 'store:open-folder'
   }
 } as const satisfies {
   [Namespace in keyof AppApi]: { [Method in keyof AppApi[Namespace]]: string }

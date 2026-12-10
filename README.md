@@ -10,6 +10,7 @@ It is built with Electron, React, and TypeScript.
 - Search documents and folders by name.
 - Rename and delete documents, and choose where your documents are stored.
 - See recent documents and library statistics on the home screen.
+- Choose light, dark, or system appearance in Settings.
 
 ## Getting started
 

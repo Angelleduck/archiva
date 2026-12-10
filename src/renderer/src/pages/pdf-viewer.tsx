@@ -79,7 +79,7 @@ function PDFViewerContent({ id, token }: { id?: string; token?: string }): React
             if (window.history.state?.idx > 0) navigate(-1)
             else navigate(token ? '/import' : '/documents')
           }}
-          className="cursor-pointer rounded p-2 hover:bg-gray-200"
+          className="cursor-pointer rounded p-2 hover:bg-hover"
           aria-label="Retour"
         >
           <ArrowLeft />
@@ -126,11 +126,11 @@ function PDFViewerContent({ id, token }: { id?: string; token?: string }): React
         </button>
       </div>
       {message && (
-        <p role="alert" className="text-red-500">
+        <p role="alert" className="text-danger">
           {message}
         </p>
       )}
-      <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border bg-gray-100">
+      <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg border bg-hover">
         <div
           ref={containerRef}
           className="absolute inset-0 overflow-auto"

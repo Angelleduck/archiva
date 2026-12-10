@@ -39,10 +39,10 @@ function AuthPage({ mode }: { mode: 'register' | 'login' }): React.JSX.Element {
   }
 
   return (
-    <main className="flex w-full items-center justify-center bg-main-bg p-5">
-      <div className="w-full max-w-md rounded-xl border border-border-primary bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold text-black-primary">Archiva</h1>
-        <p className="mt-2 text-gray-secondary">
+    <main className="flex w-full items-center justify-center bg-page p-5">
+      <div className="w-full max-w-md rounded-xl border border-outline bg-surface p-8 shadow-sm">
+        <h1 className="text-2xl font-bold text-content">Archiva</h1>
+        <p className="mt-2 text-subtle">
           {mode === 'register' ? 'Créer votre compte local' : 'Se connecter à votre bibliothèque'}
         </p>
         <form onSubmit={handleSubmit} className="mt-8 space-y-5">
@@ -59,7 +59,7 @@ function AuthPage({ mode }: { mode: 'register' | 'login' }): React.JSX.Element {
               minLength={mode === 'register' ? 3 : undefined}
               maxLength={32}
               autoFocus
-              className="w-full rounded-md border border-border-primary px-3 py-2 focus:border-blue-400"
+              className="w-full rounded-md border border-outline px-3 py-2 focus:border-ring"
             />
           </div>
           <div>
@@ -75,7 +75,7 @@ function AuthPage({ mode }: { mode: 'register' | 'login' }): React.JSX.Element {
               required
               minLength={mode === 'register' ? 10 : undefined}
               maxLength={128}
-              className="w-full rounded-md border border-border-primary px-3 py-2 focus:border-blue-400"
+              className="w-full rounded-md border border-outline px-3 py-2 focus:border-ring"
             />
           </div>
           {mode === 'register' && (
@@ -90,19 +90,19 @@ function AuthPage({ mode }: { mode: 'register' | 'login' }): React.JSX.Element {
                 onChange={(event) => setConfirmation(event.target.value)}
                 autoComplete="new-password"
                 required
-                className="w-full rounded-md border border-border-primary px-3 py-2 focus:border-blue-400"
+                className="w-full rounded-md border border-outline px-3 py-2 focus:border-ring"
               />
             </div>
           )}
           {message && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-danger">
               {message}
             </p>
           )}
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-md bg-blue-400 py-2.5 font-semibold text-white hover:bg-blue-500 disabled:opacity-50"
+            className="w-full rounded-md bg-brand py-2.5 font-semibold text-on-brand hover:bg-brand-hover disabled:opacity-50"
           >
             {submitting
               ? 'Veuillez patienter…'
@@ -111,7 +111,7 @@ function AuthPage({ mode }: { mode: 'register' | 'login' }): React.JSX.Element {
                 : 'Se connecter'}
           </button>
         </form>
-        <p className="mt-6 text-xs text-gray-secondary">
+        <p className="mt-6 text-xs text-subtle">
           Compte local uniquement. Les documents restent lisibles directement sur cet ordinateur.
         </p>
       </div>

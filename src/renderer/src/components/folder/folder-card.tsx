@@ -15,22 +15,22 @@ export const FolderCard = memo(function FolderCard({
 }: FolderCardProps): React.JSX.Element {
   return (
     <article
-      className="relative min-w-0 rounded-[10px] border border-border-primary bg-white
-        transition-colors hover:border-blue-200 focus-within:border-blue-300"
+      className="relative min-w-0 rounded-[10px] border border-outline bg-surface
+        transition-colors hover:border-ring focus-within:border-ring"
     >
       <FolderMenu onSelectFolder={onSelectFolder} folder={folder} />
       <Link
         to={`/folders/${folder.id}`}
-        className="block rounded-[10px] p-4 focus-visible:ring-2 focus-visible:ring-blue-400
+        className="block rounded-[10px] p-4 focus-visible:ring-2 focus-visible:ring-ring
           focus-visible:outline-none"
       >
-        <span className="mb-5 flex size-10 items-center justify-center rounded-lg bg-blue-50 text-blue-500">
+        <span className="mb-5 flex size-10 items-center justify-center rounded-lg bg-highlight text-link">
           <FolderIcon size={20} aria-hidden="true" />
         </span>
-        <span className="block truncate text-base font-medium text-black-primary" title={folder.name}>
+        <span className="block truncate text-base font-medium text-content" title={folder.name}>
           {folder.name}
         </span>
-        <span className="mt-1 block text-xs text-gray-secondary">
+        <span className="mt-1 block text-xs text-subtle">
           {new Date(folder.created_at).toLocaleDateString('fr-FR')}
         </span>
       </Link>

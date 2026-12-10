@@ -30,13 +30,13 @@ export function RenameModal({ document, onClose, onRename }: RenameModalProps): 
   }
 
   return (
-    <div className="inset-0 fixed bg-black/50 z-10 flex justify-center items-center">
-      <form onSubmit={handleSubmit} className="basis-md max-w-md bg-white p-6 rounded-lg">
+    <div className="inset-0 fixed bg-overlay/50 z-10 flex justify-center items-center">
+      <form onSubmit={handleSubmit} className="basis-md max-w-md bg-surface p-6 rounded-lg">
         <h3 className="font-bold text-xl mb-2">Renommer le document</h3>
         <label htmlFor="document-name" className="block text-sm mb-2">
           Nom du fichier
         </label>
-        <div className="flex items-center border-2 border-border-primary rounded-md mb-4 px-3">
+        <div className="flex items-center border-2 border-outline rounded-md mb-4 px-3">
           <input
             id="document-name"
             value={name}
@@ -44,13 +44,13 @@ export function RenameModal({ document, onClose, onRename }: RenameModalProps): 
             className="w-full py-2 outline-none"
             autoFocus
           />
-          <span className="text-gray-secondary">.pdf</span>
+          <span className="text-subtle">.pdf</span>
         </div>
         <div className="flex gap-2">
           <button
             type="submit"
             disabled={saving}
-            className="bg-blue-400 hover:bg-blue-500 flex-1 rounded-lg py-2 text-white disabled:opacity-50"
+            className="bg-brand hover:bg-brand-hover flex-1 rounded-lg py-2 text-on-brand disabled:opacity-50"
           >
             {saving ? 'Renommage…' : 'Renommer'}
           </button>
@@ -58,7 +58,7 @@ export function RenameModal({ document, onClose, onRename }: RenameModalProps): 
             type="button"
             onClick={onClose}
             disabled={saving}
-            className="flex-1 border-2 border-border-primary hover:bg-gray-50 rounded-lg py-2"
+            className="flex-1 border-2 border-outline hover:bg-hover rounded-lg py-2"
           >
             Annuler
           </button>

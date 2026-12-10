@@ -70,8 +70,8 @@ export const getColumns = ({
         <Link
           to={`/documents/${row.original.id}/view`}
           title={row.original.filename}
-          className="block max-w-[50ch] truncate rounded-sm text-base text-black-primary
-            hover:text-blue-600 focus-visible:ring-2 focus-visible:ring-blue-400
+          className="block max-w-[50ch] truncate rounded-sm text-base text-content
+            hover:text-link focus-visible:ring-2 focus-visible:ring-ring
             focus-visible:outline-none"
         >
           {row.getValue('filename')}
@@ -84,7 +84,7 @@ export const getColumns = ({
     header: 'Taille',
     cell: ({ row }) => {
       const value = row.getValue('size') as number
-      return <div className="text-sm text-gray-secondary">{formatFileSize(value)}</div>
+      return <div className="text-sm text-subtle">{formatFileSize(value)}</div>
     }
   },
   {
@@ -92,7 +92,7 @@ export const getColumns = ({
     header: 'Date d’ajout',
     cell: ({ row }) => {
       const date = new Date(row.getValue('created_at')).toLocaleDateString('fr-FR')
-      return <div className="text-sm text-gray-secondary">{date}</div>
+      return <div className="text-sm text-subtle">{date}</div>
     }
   },
   {
@@ -128,7 +128,7 @@ export const getColumns = ({
                 {onDelete && (
                   <DropdownMenuItem
                     onSelect={() => onDelete(row.original)}
-                    className="text-red-600 focus:bg-red-50 focus:text-red-600"
+                    className="text-danger focus:bg-danger-muted focus:text-danger"
                   >
                     Supprimer
                   </DropdownMenuItem>

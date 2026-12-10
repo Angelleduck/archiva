@@ -1,10 +1,14 @@
 import { checksum, samePath } from '../../lib/files'
-import { dialog } from 'electron'
+import { dialog, shell } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import DatabaseService from '../../db/database'
 import store from '../../store/store'
-import type { StorageLocationResult, MoveStorageResult } from '../../../shared/storage'
+import type {
+  StorageLocationResult,
+  MoveStorageResult,
+  OpenStorageFolderResult
+} from '../../../shared/storage'
 
 type StoredDocument = { id: number; filename: string; path: string }
 
@@ -25,6 +29,16 @@ class StoreService {
       }
     } catch {
       return { success: false }
+    }
+  }
+
+  async openFolder(): Promise<OpenStorageFolderResult> {
+    try {
+      const error = await shell.openPath(this.dbService.documentsDir)
+      if (error) return { success: false, message: `Impossible d’ouvrir le dossier : ${error}` }
+      return { success: true }
+    } catch {
+      return { success: false, message: 'Impossible d’ouvrir le dossier des documents.' }
     }
   }
 

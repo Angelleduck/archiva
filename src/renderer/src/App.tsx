@@ -76,7 +76,11 @@ const router = createHashRouter([
 function App(): React.JSX.Element {
   return (
     <>
-      <Toaster position="bottom-right" reverseOrder={false} />
+      <Toaster
+        position="bottom-right"
+        reverseOrder={false}
+        toastOptions={{ className: 'app-toast' }}
+      />
       <AuthProvider>
         <RouterProvider router={router} />
       </AuthProvider>

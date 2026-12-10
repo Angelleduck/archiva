@@ -35,12 +35,12 @@ export function EditTitleModal({
     }
   }
   return (
-    <div className="inset-0 fixed bg-black/50 z-10 flex justify-center items-center">
-      <form onSubmit={handleSubmit} className="basis-md max-w-md bg-white p-6 rounded-lg">
+    <div className="inset-0 fixed bg-overlay/50 z-10 flex justify-center items-center">
+      <form onSubmit={handleSubmit} className="basis-md max-w-md bg-surface p-6 rounded-lg">
         <h3 className="font-bold text-xl mb-2">Modifier</h3>
         <p>Modifier nom du dossier</p>
         <p className="font-bold truncate">{folder?.name}</p>
-        <div className="px-3 border-2 border-border-primary rounded-lg bg-white relative flex items-center gap-3 focus-within:border-blue-300 mb-2">
+        <div className="px-3 border-2 border-outline rounded-lg bg-surface relative flex items-center gap-3 focus-within:border-ring mb-2">
           <input
             onChange={(e) => setTitle(e.target.value)}
             type="text"
@@ -53,16 +53,16 @@ export function EditTitleModal({
           <button
             type="submit"
             disabled={saving}
-            className="bg-blue-400 hover:bg-blue-500 transition-colors
-             flex-1 rounded-lg py-2 cursor-pointer text-white"
+            className="bg-brand hover:bg-brand-hover transition-colors
+             flex-1 rounded-lg py-2 cursor-pointer text-on-brand"
           >
             Modifier
           </button>
           <button
             type="button"
             onClick={onCloseModal}
-            className="flex-1 border-2 border-border-primary 
-          hover:bg-gray-50 transition-colors rounded-lg py-2 cursor-pointer"
+            className="flex-1 border-2 border-outline
+          hover:bg-hover transition-colors rounded-lg py-2 cursor-pointer"
           >
             Annuler
           </button>

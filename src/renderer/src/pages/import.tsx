@@ -78,36 +78,36 @@ export default function Import(): React.JSX.Element {
       )}
       <div className="space-y-6">
         <header className="space-y-1">
-          <h1 className="text-2xl font-medium text-black-primary">Importer des documents</h1>
-          <p className="text-sm text-gray-secondary">
+          <h1 className="text-2xl font-medium text-content">Importer des documents</h1>
+          <p className="text-sm text-subtle">
             Ajoutez des PDF à votre bibliothèque pour les retrouver facilement.
           </p>
         </header>
 
-        <section className="rounded-xl border border-border-primary bg-white p-5 sm:p-6">
+        <section className="rounded-xl border border-outline bg-surface p-5 sm:p-6">
           <div className="mb-5">
-            <h2 className="font-medium text-black-primary">Choisir des fichiers</h2>
-            <p className="mt-1 text-sm text-gray-secondary">
+            <h2 className="font-medium text-content">Choisir des fichiers</h2>
+            <p className="mt-1 text-sm text-subtle">
               Sélectionnez un ou plusieurs PDF depuis votre ordinateur.
             </p>
           </div>
           <button
             type="button"
             className="flex w-full cursor-pointer items-center gap-4 rounded-lg border border-dashed
-              border-gray-300 px-4 py-5 text-left transition-colors hover:border-blue-400 hover:bg-blue-50/50
-              focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:outline-none
+              border-outline-strong px-4 py-5 text-left transition-colors hover:border-ring hover:bg-highlight/50
+              focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none
               disabled:cursor-not-allowed disabled:opacity-50"
             onClick={handleSelectFile}
             disabled={importing || selecting}
           >
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-500">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-highlight text-link">
               <FileUp size={22} aria-hidden="true" />
             </span>
             <span className="min-w-0">
-              <span className="block text-sm font-medium text-black-primary">
+              <span className="block text-sm font-medium text-content">
                 Sélectionner des fichiers PDF
               </span>
-              <span className="mt-0.5 block text-xs text-gray-secondary">
+              <span className="mt-0.5 block text-xs text-subtle">
                 Vous pourrez les consulter avant de les importer.
               </span>
             </span>
@@ -115,26 +115,22 @@ export default function Import(): React.JSX.Element {
 
           {documents.length > 0 && (
             <div className="mt-6">
-              <h3 className="mb-3 text-sm font-medium text-black-primary">
+              <h3 className="mb-3 text-sm font-medium text-content">
                 Fichiers sélectionnés · {documents.length}
               </h3>
               <ul className="max-h-64 space-y-2 overflow-y-auto">
                 {documents.map((doc) => (
                   <li
                     key={doc.previewToken}
-                    className="flex min-w-0 items-center gap-3 rounded-lg border border-border-primary px-3 py-2.5"
+                    className="flex min-w-0 items-center gap-3 rounded-lg border border-outline px-3 py-2.5"
                   >
-                    <FileText
-                      size={19}
-                      className="shrink-0 text-gray-secondary"
-                      aria-hidden="true"
-                    />
+                    <FileText size={19} className="shrink-0 text-subtle" aria-hidden="true" />
                     <button
                       type="button"
                       onClick={() => navigate(`/import/preview/${doc.previewToken}`)}
-                      className="min-w-0 flex-1 cursor-pointer truncate text-left text-sm text-black-primary
-                        hover:text-blue-600 focus-visible:rounded-sm focus-visible:ring-2
-                        focus-visible:ring-blue-400 focus-visible:outline-none"
+                      className="min-w-0 flex-1 cursor-pointer truncate text-left text-sm text-content
+                        hover:text-link focus-visible:rounded-sm focus-visible:ring-2
+                        focus-visible:ring-ring focus-visible:outline-none"
                       title={doc.filename}
                     >
                       {doc.filename}
@@ -145,8 +141,8 @@ export default function Import(): React.JSX.Element {
                       disabled={importing || selecting}
                       aria-label={`Retirer ${doc.filename} de la sélection`}
                       className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md
-                        text-gray-secondary hover:bg-gray-100 hover:text-black-primary
-                        focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:outline-none
+                        text-subtle hover:bg-hover hover:text-content
+                        focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none
                         disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <X size={17} aria-hidden="true" />
@@ -157,8 +153,8 @@ export default function Import(): React.JSX.Element {
             </div>
           )}
 
-          <div className="mt-6 flex flex-col gap-3 border-t border-border-primary pt-5 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-gray-secondary" role="status" aria-live="polite">
+          <div className="mt-6 flex flex-col gap-3 border-t border-outline pt-5 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-subtle" role="status" aria-live="polite">
               {importing
                 ? `Importation en cours · ${importProgress.done}/${importProgress.total}`
                 : documents.length > 0
@@ -167,9 +163,9 @@ export default function Import(): React.JSX.Element {
             </p>
             <button
               type="button"
-              className="cursor-pointer rounded-lg bg-blue-500 px-5 py-2.5 text-sm font-medium text-white
-                transition-colors hover:bg-blue-600 focus-visible:ring-2 focus-visible:ring-blue-400
-                focus-visible:ring-offset-2 focus-visible:outline-none
+              className="cursor-pointer rounded-lg bg-brand px-5 py-2.5 text-sm font-medium text-on-brand
+                transition-colors hover:bg-brand-hover focus-visible:ring-2 focus-visible:ring-ring
+                focus-visible:ring-offset-2 focus-visible:ring-offset-surface focus-visible:outline-none
                 disabled:cursor-not-allowed disabled:opacity-50"
               onClick={handleImport}
               disabled={importing || selecting || documents.length === 0}
@@ -179,20 +175,20 @@ export default function Import(): React.JSX.Element {
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-xl border border-border-primary bg-white">
+        <section className="overflow-hidden rounded-xl border border-outline bg-surface">
           <div className="px-5 py-4 sm:px-6">
-            <h2 className="font-medium text-black-primary">Ajoutés récemment</h2>
-            <p className="mt-1 text-sm text-gray-secondary">Vos derniers documents importés.</p>
+            <h2 className="font-medium text-content">Ajoutés récemment</h2>
+            <p className="mt-1 text-sm text-subtle">Vos derniers documents importés.</p>
           </div>
           {files.length === 0 ? (
-            <p className="border-t border-border-primary px-5 py-8 text-center text-sm text-gray-secondary">
+            <p className="border-t border-outline px-5 py-8 text-center text-sm text-subtle">
               Aucun document importé pour le moment.
             </p>
           ) : (
-            <ul className="divide-y divide-border-primary border-t border-border-primary">
+            <ul className="divide-y divide-outline border-t border-outline">
               {files.map((doc) => (
                 <li key={doc.id} className="flex min-w-0 items-center gap-3 px-5 py-3 sm:px-6">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-gray-secondary">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-hover text-subtle">
                     <FileText size={18} aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
@@ -200,21 +196,21 @@ export default function Import(): React.JSX.Element {
                       type="button"
                       onClick={() => navigate(`/documents/${doc.id}/view`)}
                       className="block max-w-full cursor-pointer truncate text-left text-sm font-medium
-                        text-black-primary hover:text-blue-600 focus-visible:rounded-sm
-                        focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:outline-none"
+                        text-content hover:text-link focus-visible:rounded-sm
+                        focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                       title={doc.filename}
                     >
                       {doc.filename}
                     </button>
-                    <p className="mt-0.5 text-xs text-gray-secondary">{formatFileSize(doc.size)}</p>
+                    <p className="mt-0.5 text-xs text-subtle">{formatFileSize(doc.size)}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleDeleteClick(doc)}
                     aria-label={`Supprimer ${doc.filename}`}
                     className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md
-                      text-gray-secondary hover:bg-red-50 hover:text-red-600
-                      focus-visible:ring-2 focus-visible:ring-blue-400 focus-visible:outline-none"
+                      text-subtle hover:bg-danger-muted hover:text-danger
+                      focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   >
                     <Trash2 size={17} aria-hidden="true" />
                   </button>

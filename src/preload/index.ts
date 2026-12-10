@@ -69,7 +69,8 @@ const api = {
   },
   store: {
     get: () => ipcRenderer.invoke(IPC_CHANNELS.store.get),
-    update: () => ipcRenderer.invoke(IPC_CHANNELS.store.update)
+    update: () => ipcRenderer.invoke(IPC_CHANNELS.store.update),
+    openFolder: () => ipcRenderer.invoke(IPC_CHANNELS.store.openFolder)
   }
 } satisfies AppApi
 

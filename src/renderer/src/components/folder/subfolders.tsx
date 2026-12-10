@@ -95,19 +95,19 @@ export function Subfolders({
         />
       )}
       <section className="mb-6">
-        <h2 className="mb-3 text-base font-medium text-black-primary">Sous-dossiers</h2>
+        <h2 className="mb-3 text-base font-medium text-content">Sous-dossiers</h2>
         <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
           <button
             type="button"
             onClick={handleSetShowFolderModal}
             className="flex min-h-36 cursor-pointer items-center justify-center rounded-[10px]
-              border border-dashed border-gray-300 bg-white p-5 text-center transition-colors
-              hover:border-blue-400 hover:bg-blue-50/50 focus-visible:ring-2
-              focus-visible:ring-blue-400 focus-visible:outline-none"
+              border border-dashed border-outline-strong bg-surface p-5 text-center transition-colors
+              hover:border-ring hover:bg-highlight/50 focus-visible:ring-2
+              focus-visible:ring-ring focus-visible:outline-none"
           >
             <span className="flex flex-col items-center gap-1">
-              <CirclePlus size={56} className="text-blue-400" aria-hidden="true" />
-              <span className="text-sm text-black-primary">Nouveau dossier</span>
+              <CirclePlus size={56} className="text-link" aria-hidden="true" />
+              <span className="text-sm text-content">Nouveau dossier</span>
             </span>
           </button>
           {subfolders.map((folder) => (
