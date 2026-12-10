@@ -65,14 +65,14 @@ export default function Home(): React.JSX.Element {
       </header>
 
       <section aria-label="Aperçu de la bibliothèque" className="grid gap-3 sm:grid-cols-3">
-        <div className="rounded-xl border border-border-primary bg-white p-5">
+        <div className="rounded-[10px] border border-border-primary bg-white p-5">
           <span className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-500">
             <FileText size={18} aria-hidden="true" />
           </span>
           <p className="mt-4 text-2xl font-medium text-black-primary">{stats?.total_file ?? '—'}</p>
           <p className="mt-1 text-sm text-gray-secondary">Documents</p>
         </div>
-        <div className="rounded-xl border border-border-primary bg-white p-5">
+        <div className="rounded-[10px] border border-border-primary bg-white p-5">
           <span className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-500">
             <Folder size={18} aria-hidden="true" />
           </span>
@@ -81,7 +81,7 @@ export default function Home(): React.JSX.Element {
           </p>
           <p className="mt-1 text-sm text-gray-secondary">Dossiers</p>
         </div>
-        <div className="rounded-xl border border-border-primary bg-white p-5">
+        <div className="rounded-[10px] border border-border-primary bg-white p-5">
           <span className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-500">
             <HardDrive size={18} aria-hidden="true" />
           </span>

@@ -100,7 +100,7 @@ export function Subfolders({
           <button
             type="button"
             onClick={handleSetShowFolderModal}
-            className="flex min-h-36 cursor-pointer items-center justify-center rounded-xl
+            className="flex min-h-36 cursor-pointer items-center justify-center rounded-[10px]
               border border-dashed border-gray-300 bg-white p-5 text-center transition-colors
               hover:border-blue-400 hover:bg-blue-50/50 focus-visible:ring-2
               focus-visible:ring-blue-400 focus-visible:outline-none"
